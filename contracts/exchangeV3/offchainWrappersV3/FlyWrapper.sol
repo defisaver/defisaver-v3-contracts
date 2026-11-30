@@ -27,6 +27,7 @@ contract FlyWrapper is
         nonReentrant
         returns (bool success, uint256 tokensSwapped)
     {
+        /// @dev exchangeAddr is intentionally only validated later in _executeOffchainSwap
         bytes memory realCalldata = IFlyDexAggregator(_exData.offchainData.exchangeAddr)
             .updateAmountIn(_exData.offchainData.callData, _exData.srcAmount);
 
