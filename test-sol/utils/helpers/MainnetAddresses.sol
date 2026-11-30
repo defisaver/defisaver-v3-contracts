@@ -63,7 +63,7 @@ library Addresses {
     address public constant SAFE_SINGLETON = 0x41675C099F32341bf84BFc5382aF534df5C7461a;
     address public constant UNISWAP_ROUTER = 0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D;
     address public constant UNI_V2_WRAPPER = 0x6cb48F0525997c2C1594c89e0Ca74716C99E3d54;
-    address public constant UNI_V3_WRAPPER = 0xfd077F7990AeE7A0F59b1aD98c6dBeB9aBFf0D7a;
+    address public constant UNI_V3_WRAPPER = 0xe1D5DfCc45363296aEa5A03213F9d377B57bB746;
 
     // InstaDapp
     address public constant INSTADAPP_INDEX = 0x2971AdFa57b20E5a416aE5a708A8655A9c74f723;
