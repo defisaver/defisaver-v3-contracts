@@ -61,7 +61,8 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
             uint256 snapshotId = vm.snapshotState();
 
             if (_createPositionOrSkip(i) && _fullPayback(testPairs[i].borrowAsset)) {
-                uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
+                uint256 currRatio =
+                    cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, walletAddr);
                 assertEq(currRatio, 0, "Ratio should be 0 after full repay");
 
                 // Should not revert: target is 0 and there is no debt left.
@@ -79,7 +80,8 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
             uint256 snapshotId = vm.snapshotState();
 
             if (_createPositionOrSkip(i)) {
-                uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
+                uint256 currRatio =
+                    cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, walletAddr);
                 assertGt(currRatio, 0, "Position should still have debt");
 
                 (bytes memory paramsCalldata, uint8[] memory pm) = _checkParams(0);
@@ -105,7 +107,8 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
             uint256 snapshotId = vm.snapshotState();
 
             if (_createPositionOrSkip(i)) {
-                uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
+                uint256 currRatio =
+                    cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, walletAddr);
                 // target == currRatio => trivially within the accepted offset.
                 wallet.execute(address(cut), _checkCalldata(currRatio), 0);
             }
@@ -120,7 +123,8 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
             uint256 snapshotId = vm.snapshotState();
 
             if (_createPositionOrSkip(i)) {
-                uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
+                uint256 currRatio =
+                    cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, walletAddr);
                 // currRatio > targetRatio + RATIO_OFFSET => revert.
                 uint256 targetRatio = currRatio - 2 * RATIO_OFFSET;
 
@@ -143,7 +147,8 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
             uint256 snapshotId = vm.snapshotState();
 
             if (_createPositionOrSkip(i)) {
-                uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
+                uint256 currRatio =
+                    cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, walletAddr);
                 // currRatio < targetRatio - RATIO_OFFSET => revert.
                 uint256 targetRatio = currRatio + 2 * RATIO_OFFSET;
 
@@ -260,13 +265,19 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
 
 /// @title Read-only checks for AaveV3OpenRatioCheck against real LTV-zero positions.
 /// @notice Pinned to mainnet block 24_929_244 (see test-sol/config/config.json). These positions
-///         hold LTV-zero collateral. We verify getRatio does NOT report 0 for them, so the full
-///         repay path (targetRatio == 0) never mistakes an indebted position for a fully repaid one.
+///         hold LTV-zero collateral. We verify getSafetyRatioWithLtvZeroFallback reports their
+///         fallback ratio (> 100%) instead of 100% from raw getRatio, so partial target-ratio
+///         checks pass within the 5% offset while full repay (targetRatio == 0) still reverts.
 contract TestAaveV3OpenRatioCheckLtvZero is BaseTest, AaveV3RatioHelper {
     /*//////////////////////////////////////////////////////////////////////////
                                CONTRACT UNDER TEST
     //////////////////////////////////////////////////////////////////////////*/
     AaveV3OpenRatioCheck cut;
+
+    /// @dev Mirrors AaveV3OpenRatioCheck.RATIO_OFFSET and RATIO_LIMIT.
+    uint256 internal constant RATIO_OFFSET = 5e16;
+    uint256 internal constant RATIO_LIMIT = 999e16;
+    uint256 internal constant RATIO_ROUNDING_TOLERANCE = 1e4;
 
     function setUp() public override {
         forkFromEnv("ETH-ltv0");
@@ -288,13 +299,22 @@ contract TestAaveV3OpenRatioCheckLtvZero is BaseTest, AaveV3RatioHelper {
         ];
     }
 
-    /// @notice None of these LTV-zero positions should report a zero ratio.
+    /// @notice None of these positions should report a zero ratio, and the fallback ratio
+    ///         must never fall below the raw getRatio value.
     function test_ltv_zero_positions_have_nonzero_ratio() public view {
         address[4] memory positions = _positions();
+        uint256 ltvZeroFallbackCount;
         for (uint256 i = 0; i < positions.length; ++i) {
-            uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, positions[i]);
-            assertGt(currRatio, 0, "LTV-zero position reported zero ratio");
+            uint256 rawRatio = cut.getRatio(DEFAULT_AAVE_MARKET, positions[i]);
+            uint256 fallbackRatio =
+                cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, positions[i]);
+            assertGt(fallbackRatio, 0, "Position reported zero ratio");
+            assertGe(fallbackRatio, rawRatio, "Fallback ratio should be >= raw ratio");
+            if (fallbackRatio > rawRatio) {
+                ++ltvZeroFallbackCount;
+            }
         }
+        assertGt(ltvZeroFallbackCount, 0, "Expected at least one LTV-zero fallback position");
     }
 
     /// @notice With targetRatio == 0 the check must revert for these still-indebted positions,
@@ -302,7 +322,8 @@ contract TestAaveV3OpenRatioCheckLtvZero is BaseTest, AaveV3RatioHelper {
     function test_full_repay_check_reverts_for_ltv_zero_positions() public {
         address[4] memory positions = _positions();
         for (uint256 i = 0; i < positions.length; ++i) {
-            uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, positions[i]);
+            uint256 currRatio =
+                cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, positions[i]);
 
             bytes memory paramsCalldata = abi.encode(
                 AaveV3OpenRatioCheck.Params({
@@ -318,6 +339,138 @@ contract TestAaveV3OpenRatioCheckLtvZero is BaseTest, AaveV3RatioHelper {
                 )
             );
             cut.executeAction(paramsCalldata, new bytes32[](0), pm, new bytes32[](0));
+        }
+    }
+
+    /// @notice Partial target ratio matching the LTV-zero fallback ratio must pass and emit
+    ///         ActionEvent with the fallback ratio (previously reverted with BadAfterRatio(1e18, targetRatio)
+    ///         on LTV-zero positions using raw getRatio). Also verifies parity on the non-LTV-zero control position.
+    function test_partial_target_within_offset_passes_for_ltv_zero_positions() public {
+        address[4] memory positions = _positions();
+        uint256 divergedCount;
+        uint256 nonLtvZeroCount;
+        for (uint256 i = 0; i < positions.length; ++i) {
+            uint256 rawRatio = cut.getRatio(DEFAULT_AAVE_MARKET, positions[i]);
+            uint256 fallbackRatio =
+                cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, positions[i]);
+            if (fallbackRatio > rawRatio + RATIO_OFFSET) {
+                ++divergedCount;
+            } else {
+                assertApproxEqAbs(fallbackRatio, rawRatio, RATIO_ROUNDING_TOLERANCE);
+                ++nonLtvZeroCount;
+            }
+
+            bytes memory paramsCalldata = abi.encode(
+                AaveV3OpenRatioCheck.Params({
+                    targetRatio: fallbackRatio, market: DEFAULT_AAVE_MARKET, user: positions[i]
+                })
+            );
+            uint8[] memory pm = new uint8[](3);
+
+            vm.expectEmit(true, true, true, true, address(cut));
+            emit ActionBase.ActionEvent("AaveV3OpenRatioCheck", abi.encode(fallbackRatio));
+            bytes32 ret = cut.executeAction(paramsCalldata, new bytes32[](0), pm, new bytes32[](0));
+            assertEq(uint256(ret), fallbackRatio, "Returned ratio should match fallback ratio");
+        }
+        assertEq(
+            divergedCount,
+            3,
+            "Expected 3 LTV-zero positions where fallback ratio exceeds raw ratio by > RATIO_OFFSET"
+        );
+        assertEq(nonLtvZeroCount, 1, "Expected 1 non-LTV-zero control position");
+    }
+
+    /// @notice Partial target ratios outside the 5% offset around the fallback ratio must revert.
+    function test_partial_target_outside_offset_reverts_for_ltv_zero_positions() public {
+        address[4] memory positions = _positions();
+        for (uint256 i = 0; i < positions.length; ++i) {
+            uint256 fallbackRatio =
+                cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, positions[i]);
+            uint8[] memory pm = new uint8[](3);
+
+            // Target above fallbackRatio + RATIO_OFFSET => revert.
+            uint256 targetAbove = fallbackRatio + 2 * RATIO_OFFSET;
+            bytes memory paramsAbove = abi.encode(
+                AaveV3OpenRatioCheck.Params({
+                    targetRatio: targetAbove, market: DEFAULT_AAVE_MARKET, user: positions[i]
+                })
+            );
+            vm.expectRevert(
+                abi.encodeWithSelector(
+                    AaveV3OpenRatioCheck.BadAfterRatio.selector, fallbackRatio, targetAbove
+                )
+            );
+            cut.executeAction(paramsAbove, new bytes32[](0), pm, new bytes32[](0));
+
+            // Target below fallbackRatio - RATIO_OFFSET => revert.
+            uint256 targetBelow = fallbackRatio - 2 * RATIO_OFFSET;
+            bytes memory paramsBelow = abi.encode(
+                AaveV3OpenRatioCheck.Params({
+                    targetRatio: targetBelow, market: DEFAULT_AAVE_MARKET, user: positions[i]
+                })
+            );
+            vm.expectRevert(
+                abi.encodeWithSelector(
+                    AaveV3OpenRatioCheck.BadAfterRatio.selector, fallbackRatio, targetBelow
+                )
+            );
+            cut.executeAction(paramsBelow, new bytes32[](0), pm, new bytes32[](0));
+        }
+    }
+
+    /// @notice With targetRatio == 0 and no debt, getSafetyRatioWithLtvZeroFallback returns 0 and the check passes.
+    ///         Also verifies legacy 2-element paramMapping and user == address(0) default to address(this).
+    function test_full_repay_check_passes_when_no_debt() public {
+        address noDebtUser = makeAddr("noDebtUser");
+        bytes memory paramsCalldata = abi.encode(
+            AaveV3OpenRatioCheck.Params({
+                targetRatio: 0, market: DEFAULT_AAVE_MARKET, user: noDebtUser
+            })
+        );
+        uint8[] memory pm = new uint8[](3);
+
+        vm.expectEmit(true, true, true, true, address(cut));
+        emit ActionBase.ActionEvent("AaveV3OpenRatioCheck", abi.encode(uint256(0)));
+        bytes32 ret = cut.executeAction(paramsCalldata, new bytes32[](0), pm, new bytes32[](0));
+        assertEq(uint256(ret), 0, "Returned ratio should be 0 when user has no debt");
+
+        // Legacy 2-element paramMapping ignores inputData.user and defaults to address(this) (no debt).
+        uint8[] memory legacyPm = new uint8[](2);
+        bytes memory legacyParams = abi.encode(
+            AaveV3OpenRatioCheck.Params({
+                targetRatio: 0, market: DEFAULT_AAVE_MARKET, user: _positions()[0]
+            })
+        );
+        bytes32 legacyRet =
+            cut.executeAction(legacyParams, new bytes32[](0), legacyPm, new bytes32[](0));
+        assertEq(uint256(legacyRet), 0, "Legacy 2-element mapping should default to address(this)");
+
+        // 3-element paramMapping with user == address(0) also defaults to address(this).
+        bytes memory zeroUserParams = abi.encode(
+            AaveV3OpenRatioCheck.Params({
+                targetRatio: 0, market: DEFAULT_AAVE_MARKET, user: address(0)
+            })
+        );
+        bytes32 zeroUserRet =
+            cut.executeAction(zeroUserParams, new bytes32[](0), pm, new bytes32[](0));
+        assertEq(uint256(zeroUserRet), 0, "Zero user should default to address(this)");
+    }
+
+    /// @notice Targets at or above RATIO_LIMIT (999%) continue to skip the 5% offset check.
+    function test_target_at_ratio_limit_skips_offset_check_for_ltv_zero_positions() public {
+        address[4] memory positions = _positions();
+        for (uint256 i = 0; i < positions.length; ++i) {
+            uint256 fallbackRatio =
+                cut.getSafetyRatioWithLtvZeroFallback(DEFAULT_AAVE_MARKET, positions[i]);
+            bytes memory paramsCalldata = abi.encode(
+                AaveV3OpenRatioCheck.Params({
+                    targetRatio: RATIO_LIMIT, market: DEFAULT_AAVE_MARKET, user: positions[i]
+                })
+            );
+            uint8[] memory pm = new uint8[](3);
+
+            bytes32 ret = cut.executeAction(paramsCalldata, new bytes32[](0), pm, new bytes32[](0));
+            assertEq(uint256(ret), fallbackRatio, "Returned ratio should match fallback ratio");
         }
     }
 }
