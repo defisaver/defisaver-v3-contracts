@@ -22,6 +22,39 @@
         "history": []
     },
     {
+        "name": "MockDSAFactory",
+        "address": "0xF32d5d8D81f2662A02955CE537537088DF29daf5",
+        "id": "0xa4061ace",
+        "path": "contracts/mocks/unsupportedNetworks/MockDSAFactory.sol",
+        "version": "1.0.0",
+        "inRegistry": false,
+        "changeTime": 0,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "MockDSGuardFactory",
+        "address": "0x02a516861f41262F22617511d00B6FCcAb65f762",
+        "id": "0x319cde65",
+        "path": "contracts/mocks/unsupportedNetworks/MockDSGuardFactory.sol",
+        "version": "1.0.0",
+        "inRegistry": false,
+        "changeTime": 0,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "MockDSProxyFactory",
+        "address": "0x3Ca96CebC7779Ee86685c67c999d0f03158Ee9cA",
+        "id": "0x425b98b0",
+        "path": "contracts/mocks/unsupportedNetworks/MockDSProxyFactory.sol",
+        "version": "1.0.0",
+        "inRegistry": false,
+        "changeTime": 0,
+        "registryIds": [],
+        "history": []
+    },
+    {
         "name": "DefisaverLogger",
         "address": "0x44e98bb58d725f2ef93a195f518b335dcb784c78",
         "id": "0x35934e1a",
