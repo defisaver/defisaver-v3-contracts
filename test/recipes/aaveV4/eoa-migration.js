@@ -4,10 +4,13 @@ const { expect } = require('chai');
 const {
     addrs,
     setBalance,
-    getOwnerAddr,
-    getContractFromRegistry,
+    setNativeBalance,
+    ensureForkRegistryEntries,
+    takeSnapshot,
+    mineBlock,
+    revertToSnapshot,
+    chainIds,
     getAddrFromRegistry,
-    addBalancerFlLiquidity,
     BALANCER_VAULT_ADDR,
     network,
 } = require('../../utils/utils');
@@ -18,31 +21,24 @@ const {
     SAFE_MASTER_COPY_VERSIONS,
 } = require('../../utils/safe');
 const {
-    MAIN_SPOKE,
-    CORE_RESERVE_ID_WSTETH,
-    CORE_RESERVE_ID_USDC,
-    ALL_POSITION_MANAGER_UPDATES,
+    MIGRATION_MARKETS,
     signSetUserManagersIntent,
     signBorrowPermit,
     signSetUsingAsCollateralPermission,
 } = require('../../utils/aaveV4');
-const { topUp } = require('../../../scripts/utils/fork');
 const { signATokenPermit } = require('../../utils/aave');
 
 const { ethers } = hre;
 const { AddressZero: ZERO, MaxUint256: MAX } = ethers.constants;
 const { parseUnits, formatUnits, defaultAbiCoder, id } = ethers.utils;
-const COLL = CORE_RESERVE_ID_WSTETH;
-const DEBT = CORE_RESERVE_ID_USDC;
-
 const setupMigration = async () => {
-    expect(hre.network.name, 'Use --network fork (Tenderly only)').to.equal('fork');
-    expect((await ethers.provider.getNetwork()).chainId).to.equal(1);
+    const market = MIGRATION_MARKETS[network];
+    if (!market) throw new Error(`No Aave V4 migration market configured for ${network}`);
+    expect((await ethers.provider.getNetwork()).chainId).to.equal(chainIds[network]);
     const owner = ethers.Wallet.createRandom().connect(ethers.provider);
-    for (const address of [owner.address, getOwnerAddr()]) await topUp(address);
+    await setNativeBalance(owner.address, ethers.utils.parseEther('10'));
 
-    const dependencies = {};
-    for (const name of [
+    await ensureForkRegistryEntries([
         'RecipeExecutor',
         'FLAction',
         'PermitToken',
@@ -51,24 +47,22 @@ const setupMigration = async () => {
         'AaveV3Withdraw',
         'AaveV4Supply',
         'AaveV4Borrow',
-        'SendTokens',
+        'SendToken',
         'AaveV4SetUserManagersWithSig',
         'AaveV4DelegateBorrowWithSig',
         'AaveV4DelegateSetUsingAsCollateralWithSig',
-    ]) {
-        const address = await getAddrFromRegistry(name);
-        dependencies[name] =
-            address === ZERO ? await getContractFromRegistry(name, true) : { address };
-    }
+    ]);
     const factory = await hre.ethers.getContractAt(
         'contracts/utils/DFSSafeFactory.sol:DFSSafeFactory',
         addrs[network].DFS_SAFE_FACTORY,
         owner,
     );
 
-    const spoke = await ethers.getContractAt('ISpoke', MAIN_SPOKE);
-    const collReserve = await spoke.getReserve(COLL);
-    const debtReserve = await spoke.getReserve(DEBT);
+    const spoke = await ethers.getContractAt('ISpoke', market.spoke);
+    const collReserve = await spoke.getReserve(market.collReserveId);
+    const debtReserve = await spoke.getReserve(market.debtReserveId);
+    expect(collReserve.underlying).to.equal(ethers.utils.getAddress(market.collateral));
+    expect(debtReserve.underlying).to.equal(ethers.utils.getAddress(addrs[network].USDC_ADDR));
     const collateral = await ethers.getContractAt(
         'contracts/interfaces/token/IERC20.sol:IERC20',
         collReserve.underlying,
@@ -79,7 +73,7 @@ const setupMigration = async () => {
     );
     const provider = await ethers.getContractAt(
         'contracts/interfaces/protocols/aaveV3/IPoolAddressesProvider.sol:IPoolAddressesProvider',
-        addrs.mainnet.AAVE_MARKET,
+        addrs[network].AAVE_MARKET,
     );
     const pool = await ethers.getContractAt(
         'contracts/interfaces/protocols/aaveV3/IPoolV3.sol:IPoolV3',
@@ -88,8 +82,12 @@ const setupMigration = async () => {
     );
     const oracle = await ethers.getContractAt('IAaveV3Oracle', await provider.getPriceOracle());
     const [collPrice, debtPrice] = await oracle.getAssetsPrices([collateral.address, usdc.address]);
-    const collateralAmount = parseUnits('250000', 8).mul(parseUnits('1', 18)).div(collPrice);
-    const debtAmount = parseUnits('150000', 8).mul(parseUnits('1', 6)).div(debtPrice);
+    const collateralAmount = parseUnits(market.collateralUsd, 8)
+        .mul(parseUnits('1', collReserve.decimals))
+        .div(collPrice);
+    const debtAmount = parseUnits(market.debtUsd, 8)
+        .mul(parseUnits('1', debtReserve.decimals))
+        .div(debtPrice);
     const v3Coll = await pool.getReserveData(collateral.address);
     const v3Debt = await pool.getReserveData(usdc.address);
     const aToken = await ethers.getContractAt('IAToken', v3Coll.aTokenAddress);
@@ -109,11 +107,12 @@ const setupMigration = async () => {
     await (
         await pool.borrow(usdc.address, debtAmount, 2, 0, owner.address, { gasLimit: 1000000 })
     ).wait();
-    console.log(`V3 fixture ready: ${owner.address} ($250k collateral / $150k debt)`);
+    const collateralSymbol = await collateral.symbol();
+    console.log(`V3 fixture ready: ${owner.address} (${collateralSymbol}/USDC)`);
 
     const flashAmount = (await variableDebt.balanceOf(owner.address)).mul(101).div(100);
-    const liquidityInjected = (await usdc.balanceOf(BALANCER_VAULT_ADDR)).lt(flashAmount);
-    if (liquidityInjected) await addBalancerFlLiquidity(usdc.address);
+    const vaultBalance = await usdc.balanceOf(BALANCER_VAULT_ADDR);
+    expect(vaultBalance, 'Balancer V2 USDC liquidity').to.be.gte(flashAmount);
 
     const setup = [[owner.address], 1, ZERO, '0x', ZERO, ZERO, 0, ZERO];
     const singleton = SAFE_MASTER_COPY_VERSIONS.V130;
@@ -131,17 +130,20 @@ const setupMigration = async () => {
         pool,
         spoke,
         collateral,
+        collateralSymbol,
+        collateralDecimals: collReserve.decimals,
+        debtDecimals: debtReserve.decimals,
+        market,
         usdc,
         aToken,
         variableDebt,
         collAssetId: v3Coll.id,
         debtAssetId: v3Debt.id,
         flashAmount,
-        liquidityInjected,
         safeAddress,
         creationArgs: [singleton, await encodeSetupArgs(setup), salt],
-        flAddress: dependencies.FLAction.address,
-        recipeExecutor: dependencies.RecipeExecutor.address,
+        flAddress: await getAddrFromRegistry('FLAction'),
+        recipeExecutor: await getAddrFromRegistry('RecipeExecutor'),
     };
 };
 
@@ -154,16 +156,30 @@ const buildMigrationRecipe = async ({
     flAddress,
     collAssetId,
     debtAssetId,
+    market: { spoke, giver, taker, configManager, collReserveId, debtReserveId },
 }) => {
+    const updates = [giver, taker, configManager].map((positionManager) => ({
+        positionManager,
+        approve: true,
+    }));
     const collLimit = (await aToken.balanceOf(owner.address)).mul(101).div(100);
     const permit = await signATokenPermit(owner, aToken, safeAddress, collLimit);
-    const managers = await signSetUserManagersIntent(
+    const managers = await signSetUserManagersIntent(owner, spoke, updates);
+    const config = await signSetUsingAsCollateralPermission(
         owner,
-        MAIN_SPOKE,
-        ALL_POSITION_MANAGER_UPDATES,
+        spoke,
+        safeAddress,
+        true,
+        configManager,
     );
-    const config = await signSetUsingAsCollateralPermission(owner, MAIN_SPOKE, safeAddress);
-    const borrow = await signBorrowPermit(owner, MAIN_SPOKE, DEBT, safeAddress, flashAmount);
+    const borrow = await signBorrowPermit(
+        owner,
+        spoke,
+        debtReserveId,
+        safeAddress,
+        flashAmount,
+        taker,
+    );
     const { basic, aaveV3, aaveV4, flashloan } = dfs.actions;
     return new dfs.Recipe('AaveV3ToV4EOAMigration', [
         // #1 - Flashloan USDC debt to safe wallet
@@ -183,30 +199,23 @@ const buildMigrationRecipe = async ({
         ),
         // #3 - Approve aavev4 positions managers (should be one time action)
         new aaveV4.AaveV4SetUserManagersWithSigAction(
-            MAIN_SPOKE,
+            spoke,
             owner.address,
             managers.nonce.toString(),
             managers.deadline,
             managers.signature,
-            ALL_POSITION_MANAGER_UPDATES.map((u) => [u.positionManager, u.approve]),
+            updates.map((u) => [u.positionManager, u.approve]),
         ),
         // #4 - Approve safe wallet to supply token as collateral on behalf of the owner
         new aaveV4.AaveV4DelegateSetUsingAsCollateralWithSigAction(
-            [
-                MAIN_SPOKE,
-                owner.address,
-                safeAddress,
-                true,
-                config.nonce.toString(),
-                config.deadline,
-            ],
+            [spoke, owner.address, safeAddress, true, config.nonce.toString(), config.deadline],
             config.signature,
         ),
         // #5 - Approve safe wallet to borrow USDC debt on behalf of the owner
         new aaveV4.AaveV4DelegateBorrowWithSigAction(
             [
-                MAIN_SPOKE,
-                DEBT,
+                spoke,
+                debtReserveId,
                 owner.address,
                 safeAddress,
                 flashAmount.toString(),
@@ -232,9 +241,9 @@ const buildMigrationRecipe = async ({
         // #8 - Withdraw collateral to safe using aTokens.
         new aaveV3.AaveV3WithdrawAction(true, ZERO, MAX.toString(), safeAddress, collAssetId),
         // # 9 - Supply collateral to aaveV4 on behalf of the owner
-        new aaveV4.AaveV4SupplyAction(MAIN_SPOKE, owner.address, safeAddress, COLL, '$8', true),
+        new aaveV4.AaveV4SupplyAction(spoke, owner.address, safeAddress, collReserveId, '$8', true),
         // # 10 - Borrow USDC debt on behalf of the owner to repay the flashloan without inflating V4 debt.
-        new aaveV4.AaveV4BorrowAction(MAIN_SPOKE, owner.address, flAddress, DEBT, '$6'),
+        new aaveV4.AaveV4BorrowAction(spoke, owner.address, flAddress, debtReserveId, '$6'),
         // # 11 - Return unused USDC flashloan buffer
         new basic.SendTokenAction(usdc.address, flAddress, MAX.toString()),
     ]);
@@ -256,7 +265,8 @@ const executeMigration = async (
         refundReceiver: ZERO,
         nonce: 0,
     };
-    const signature = await signSafeTx({ address: safeAddress }, safeTx, owner, 1);
+    const { chainId } = await ethers.provider.getNetwork();
+    const signature = await signSafeTx({ address: safeAddress }, safeTx, owner, chainId);
     const tx = await factory.createSafeAndExecute(
         creationArgs,
         [safeTx.to, 0, safeTx.data, 1, 0, 0, 0, ZERO, ZERO, signature],
@@ -267,15 +277,15 @@ const executeMigration = async (
 };
 
 const readPosition = async (
-    { owner, pool, spoke, aToken, variableDebt, collateral, usdc, flAddress },
+    { owner, pool, spoke, aToken, variableDebt, collateral, usdc, flAddress, market },
     at = {},
 ) => {
-    const [drawn, premium] = await spoke.getUserDebt(DEBT, owner.address, at);
+    const [drawn, premium] = await spoke.getUserDebt(market.debtReserveId, owner.address, at);
     return {
         v3Collateral: await aToken.balanceOf(owner.address, at),
         v3Debt: await variableDebt.balanceOf(owner.address, at),
         v3Account: await pool.getUserAccountData(owner.address, at),
-        v4Collateral: await spoke.getUserSuppliedAssets(COLL, owner.address, at),
+        v4Collateral: await spoke.getUserSuppliedAssets(market.collReserveId, owner.address, at),
         v4Debt: drawn.add(premium),
         v4Account: await spoke.getUserAccountData(owner.address, at),
         walletCollateral: await collateral.balanceOf(owner.address, at),
@@ -296,7 +306,7 @@ const actionAmount = (receipt, name) => {
 };
 
 const assertMigration = async (context, before, after, receipt) => {
-    const { owner, safeAddress, spoke, collateral, usdc, aToken, variableDebt, flAddress } =
+    const { owner, safeAddress, spoke, collateral, usdc, aToken, variableDebt, flAddress, market } =
         context;
     const at = { blockTag: receipt.blockNumber };
     const safe = await ethers.getContractAt(
@@ -315,7 +325,9 @@ const assertMigration = async (context, before, after, receipt) => {
     expect(after.ownerNonce).to.equal(before.ownerNonce + 1);
     expect(after.v3Collateral, 'V3 collateral cleared').to.equal(0);
     expect(after.v3Debt, 'V3 debt cleared').to.equal(0);
-    expect((await spoke.getUserReserveStatus(COLL, owner.address, at))[0]).to.equal(true);
+    expect((await spoke.getUserReserveStatus(market.collReserveId, owner.address, at))[0]).to.equal(
+        true,
+    );
     expect(after.v4Account.healthFactor).to.be.gt(parseUnits('1', 18));
     expect(after.v4Collateral.add(dust).sub(withdrawn).abs(), 'Collateral conservation').to.lte(10);
     expect(after.v4Debt.sub(repaid).abs(), 'Debt conservation').to.lte(2);
@@ -328,7 +340,7 @@ const assertMigration = async (context, before, after, receipt) => {
             0,
         );
     }
-    for (const reserveId of [COLL, DEBT]) {
+    for (const reserveId of [market.collReserveId, market.debtReserveId]) {
         expect(await spoke.getUserSuppliedAssets(reserveId, safeAddress, at)).to.equal(0);
         const [drawn, premium] = await spoke.getUserDebt(reserveId, safeAddress, at);
         expect(drawn.add(premium)).to.equal(0);
@@ -336,7 +348,12 @@ const assertMigration = async (context, before, after, receipt) => {
     expect(await safe.isModuleEnabled(flAddress, at)).to.equal(false);
 };
 
-const reportMigration = ({ owner, safeAddress }, before, after, receipt) => {
+const reportMigration = (
+    { owner, safeAddress, collateralSymbol, collateralDecimals, debtDecimals },
+    before,
+    after,
+    receipt,
+) => {
     const usd = (value) => Number(formatUnits(value, 8)).toFixed(2);
     const ratio = (coll, debt) => `${Number(coll.mul(10000).div(debt)) / 100}%`;
     const row = (V3_before, V4_after) => ({ V3_before, V4_after });
@@ -347,11 +364,14 @@ const reportMigration = ({ owner, safeAddress }, before, after, receipt) => {
     const debtAfter = after.v4Account.totalDebtValueRay.div(parseUnits('1', 45));
     console.log(`\nEOA: ${owner.address}\nExecution Safe (1/1): ${safeAddress}`);
     console.table({
-        'wstETH collateral': row(
-            formatUnits(before.v3Collateral, 18),
-            formatUnits(after.v4Collateral, 18),
+        [`${collateralSymbol} collateral`]: row(
+            formatUnits(before.v3Collateral, collateralDecimals),
+            formatUnits(after.v4Collateral, collateralDecimals),
         ),
-        'USDC debt': row(formatUnits(before.v3Debt, 6), formatUnits(after.v4Debt, 6)),
+        'USDC debt': row(
+            formatUnits(before.v3Debt, debtDecimals),
+            formatUnits(after.v4Debt, debtDecimals),
+        ),
         'Collateral USD': row(usd(collBefore), usd(collAfter)),
         'Debt USD': row(usd(debtBefore), usd(debtAfter)),
         'Position equity USD': row(usd(collBefore.sub(debtBefore)), usd(collAfter.sub(debtAfter))),
@@ -364,16 +384,25 @@ const reportMigration = ({ owner, safeAddress }, before, after, receipt) => {
     console.log(`5 signatures / 1 owner transaction / ${receipt.gasUsed} gas`);
 };
 
-// npx hardhat test test/recipes/aaveV4/eoa-migration.js --network fork
 describe('AaveV3-to-V4-EOA-Migration', function () {
     this.timeout(600000);
     let context;
+    let snapshot;
 
     before(async () => {
+        snapshot = await takeSnapshot();
+        if (hre.network.name === 'hardhat' && network === 'avalanche') {
+            // Run setup calls on a locally mined block with Hardhat's configured EVM rules.
+            await mineBlock();
+        }
         context = await setupMigration();
     });
 
-    it('migrates wstETH/USDC with five signatures and one on-chain transaction', async () => {
+    after(async () => {
+        if (snapshot) await revertToSnapshot(snapshot);
+    });
+
+    it('migrates the EOA position with five signatures and one on-chain transaction', async () => {
         const recipe = await buildMigrationRecipe(context);
         const before = await readPosition(context);
         const receipt = await executeMigration(context, recipe);

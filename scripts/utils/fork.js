@@ -8,6 +8,7 @@ const chainIds = {
     base: 8453,
     linea: 59144,
     plasma: 9745,
+    avalanche: 43114,
 };
 
 const createFork = async (network) => {

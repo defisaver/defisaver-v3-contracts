@@ -62,6 +62,15 @@ const networks = {
         keyEnv: 'ENCRYPTED_KEY_PLASMA',
         weth: '0x6100E367285b01F48D07953803A2d8dCA5D19873',
     },
+    avalanche: {
+        prefix: 'Avalanche',
+        chainId: 43114,
+        rpcEnv: 'AVALANCHE_NODE',
+        txType: 2,
+        explorer: 'snowscan.xyz',
+        keyEnv: 'ENCRYPTED_KEY_AVALANCHE',
+        weth: '0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7',
+    },
 };
 
 const wethAddress = Object.fromEntries(Object.values(networks).map((n) => [n.prefix, n.weth]));

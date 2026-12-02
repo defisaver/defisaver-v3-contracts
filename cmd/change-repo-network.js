@@ -5,7 +5,7 @@ const path = require('path');
 const { chainIds } = require('../test/utils/utils');
 const hardhatSettings = require('../hardhat.config');
 
-const KNOWN_NETWORKS = ['Mainnet', 'Arbitrum', 'Optimism', 'Base', 'Linea', 'Plasma'];
+const KNOWN_NETWORKS = Object.keys(hardhatSettings.wethAddress);
 
 // Matches {Network}{Anything}Addresses
 // Not preceded by a letter (prevents mid-word matches).

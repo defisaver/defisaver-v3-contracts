@@ -30,6 +30,7 @@ contract BaseTest is Config {
     uint256 internal constant BASE_CHAIN_ID = 8453;
     uint256 internal constant LINEA_CHAIN_ID = 59_144;
     uint256 internal constant PLASMA_CHAIN_ID = 9745;
+    uint256 internal constant AVALANCHE_CHAIN_ID = 43_114;
 
     error UnsupportedChain(string chain);
 
@@ -85,8 +86,13 @@ contract BaseTest is Config {
         return block.chainid == PLASMA_CHAIN_ID;
     }
 
+    function isAvalancheSelected() internal view returns (bool) {
+        return block.chainid == AVALANCHE_CHAIN_ID;
+    }
+
     function isAutomationSupportedOnSelectedNetwork() internal view returns (bool) {
-        return block.chainid != LINEA_CHAIN_ID && block.chainid != PLASMA_CHAIN_ID;
+        return block.chainid != LINEA_CHAIN_ID && block.chainid != PLASMA_CHAIN_ID
+            && block.chainid != AVALANCHE_CHAIN_ID;
     }
 
     function isFLBalancerSupportedOnSelectedNetwork() internal view returns (bool) {

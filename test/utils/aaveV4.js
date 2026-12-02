@@ -4,6 +4,8 @@ const dfs = require('@defisaver/sdk');
 
 const {
     setBalance,
+    addrs,
+    WSTETH_ADDRESS,
     approve,
     isNetworkFork,
     openStrategyAndBundleStorage,
@@ -75,6 +77,31 @@ const CORE_RESERVE_ID_WETH = 0;
 const CORE_RESERVE_ID_WSTETH = 1;
 const CORE_RESERVE_ID_WBTC = 3;
 const CORE_RESERVE_ID_FRXUSD = 12;
+
+const MIGRATION_MARKETS = {
+    mainnet: {
+        spoke: MAIN_SPOKE,
+        giver: GIVER_POSITION_MANAGER,
+        taker: TAKER_POSITION_MANAGER,
+        configManager: CONFIG_POSITION_MANAGER,
+        collReserveId: CORE_RESERVE_ID_WSTETH,
+        debtReserveId: CORE_RESERVE_ID_USDC,
+        collateral: WSTETH_ADDRESS,
+        collateralUsd: '250000',
+        debtUsd: '150000',
+    },
+    avalanche: {
+        spoke: '0x435272CefF93a1E657E8ABfdf0A13e95900A3a56',
+        giver: '0x50c4C40aB6BaE46B372a251BEacE388439aa96b4',
+        taker: '0x5A5A711560eb9293Ef6F4bc33CD8589b4A603D10',
+        configManager: '0x50BE00C5EbF6CC230B8970f4205Cd0B5A70EaEB1',
+        collReserveId: 4,
+        debtReserveId: 2,
+        collateral: addrs.avalanche.WETH_ADDRESS,
+        collateralUsd: '1000',
+        debtUsd: '400',
+    },
+};
 
 const AAVE_V4_AUTOMATION_TEST_PAIRS = [
     {
@@ -517,8 +544,16 @@ const signSetUserManagersIntent = async (signer, spoke, updates) => {
     return { signature, nonce, deadline };
 };
 
-const signTakerPermit = async (signer, spoke, reserveId, spender, amount, typeName) => {
-    const takerPM = await hre.ethers.getContractAt('ITakerPositionManager', TAKER_POSITION_MANAGER);
+const signTakerPermit = async (
+    signer,
+    spoke,
+    reserveId,
+    spender,
+    amount,
+    typeName,
+    manager = TAKER_POSITION_MANAGER,
+) => {
+    const takerPM = await hre.ethers.getContractAt('ITakerPositionManager', manager);
     const nonce = await takerPM.nonces(signer.address, 0);
     const deadline = (await hre.ethers.provider.getBlock('latest')).timestamp + 3600;
 
@@ -557,17 +592,20 @@ const signTakerPermit = async (signer, spoke, reserveId, spender, amount, typeNa
     return { signature, nonce, deadline };
 };
 
-const signBorrowPermit = (signer, spoke, reserveId, spender, amount) =>
-    signTakerPermit(signer, spoke, reserveId, spender, amount, 'BorrowPermit');
+const signBorrowPermit = (signer, spoke, reserveId, spender, amount, manager) =>
+    signTakerPermit(signer, spoke, reserveId, spender, amount, 'BorrowPermit', manager);
 
 const signWithdrawPermit = (signer, spoke, reserveId, spender, amount) =>
     signTakerPermit(signer, spoke, reserveId, spender, amount, 'WithdrawPermit');
 
-const signSetUsingAsCollateralPermission = async (signer, spoke, delegatee, permission = true) => {
-    const configPM = await hre.ethers.getContractAt(
-        'IConfigPositionManager',
-        CONFIG_POSITION_MANAGER,
-    );
+const signSetUsingAsCollateralPermission = async (
+    signer,
+    spoke,
+    delegatee,
+    permission = true,
+    manager = CONFIG_POSITION_MANAGER,
+) => {
+    const configPM = await hre.ethers.getContractAt('IConfigPositionManager', manager);
     const nonce = await configPM.nonces(signer.address, 0);
     const deadline = (await hre.ethers.provider.getBlock('latest')).timestamp + 3600;
     const structHash = hre.ethers.utils.keccak256(
@@ -593,6 +631,7 @@ const signSetUsingAsCollateralPermission = async (signer, spoke, delegatee, perm
 };
 
 module.exports = {
+    MIGRATION_MARKETS,
     EOA_ACC_INDEX,
     AAVE_V4_AUTOMATION_TEST_PAIRS,
     AAVE_V4_TEST_PAIRS,
