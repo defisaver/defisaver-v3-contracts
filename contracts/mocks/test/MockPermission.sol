@@ -2,8 +2,8 @@
 
 pragma solidity =0.8.24;
 
-import { Permission } from "../auth/Permission.sol";
-import { WalletType } from "../utils/DFSTypes.sol";
+import { Permission } from "../../auth/Permission.sol";
+import { WalletType } from "../../utils/DFSTypes.sol";
 
 contract MockPermission is Permission {
     function givePermissionToAuthContract(bool _isDSProxyWallet) public {

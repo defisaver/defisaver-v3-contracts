@@ -2,8 +2,8 @@
 
 pragma solidity =0.8.24;
 
-import { SmartWalletUtils } from "../utils/SmartWalletUtils.sol";
-import { WalletType } from "../utils/DFSTypes.sol";
+import { SmartWalletUtils } from "../../utils/SmartWalletUtils.sol";
+import { WalletType } from "../../utils/DFSTypes.sol";
 
 contract MockSmartWalletUtils is SmartWalletUtils {
     function isDSProxy(address _proxy) public view returns (bool) {

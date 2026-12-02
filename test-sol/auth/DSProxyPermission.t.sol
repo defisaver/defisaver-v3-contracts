@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.24;
 
-import { MockDSProxyPermission } from "../../contracts/mocks/MockDSProxyPermission.sol";
+import { MockDSProxyPermission } from "../../contracts/mocks/test/MockDSProxyPermission.sol";
 import { IDSAuth } from "../../contracts/interfaces/DS/IDSAuth.sol";
 import { IDSAuthority } from "../../contracts/interfaces/DS/IDSAuthority.sol";
 

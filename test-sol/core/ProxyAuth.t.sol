@@ -3,7 +3,7 @@ pragma solidity =0.8.24;
 
 import { ProxyAuth } from "../../contracts/core/strategy/ProxyAuth.sol";
 import { WalletAuth } from "../../contracts/core/strategy/WalletAuth.sol";
-import { MockDSProxyPermission } from "../../contracts/mocks/MockDSProxyPermission.sol";
+import { MockDSProxyPermission } from "../../contracts/mocks/test/MockDSProxyPermission.sol";
 import { StrategyExecutor } from "../../contracts/core/strategy/StrategyExecutor.sol";
 import { RecipeExecutor } from "../../contracts/core/RecipeExecutor.sol";
 import { StrategyModel } from "../../contracts/core/strategy/StrategyModel.sol";

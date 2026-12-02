@@ -2,7 +2,7 @@
 
 pragma solidity =0.8.24;
 
-import { DSProxyPermission } from "../auth/DSProxyPermission.sol";
+import { DSProxyPermission } from "../../auth/DSProxyPermission.sol";
 
 contract MockDSProxyPermission is DSProxyPermission {
     function giveProxyPermission(address _contractAddr) public {

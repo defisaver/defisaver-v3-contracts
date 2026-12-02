@@ -874,7 +874,7 @@
         "name": "MockChainlinkFeedRegistry",
         "address": "0x5d0e4672C77A2743F8b583D152A8935121D8F879",
         "id": "0x3bb1bbad",
-        "path": "contracts/mocks/MockChainlinkFeedRegistry.sol",
+        "path": "contracts/mocks/test/MockChainlinkFeedRegistry.sol",
         "version": "1.0.0",
         "inRegistry": false,
         "changeTime": 0,

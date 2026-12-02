@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.24;
 
-import { IExchangeV3 } from "../interfaces/exchange/IExchangeV3.sol";
-import { IERC20 } from "../interfaces/token/IERC20.sol";
-import { SafeERC20 } from "../_vendor/openzeppelin/SafeERC20.sol";
-import { TokenUtils } from "../utils/token/TokenUtils.sol";
-import { TokenPriceHelper } from "../utils/token/TokenPriceHelper.sol";
+import { IExchangeV3 } from "../../interfaces/exchange/IExchangeV3.sol";
+import { IERC20 } from "../../interfaces/token/IERC20.sol";
+import { SafeERC20 } from "../../_vendor/openzeppelin/SafeERC20.sol";
+import { TokenUtils } from "../../utils/token/TokenUtils.sol";
+import { TokenPriceHelperL2 } from "../../utils/token/TokenPriceHelperL2.sol";
 
 /// @title DFS exchange wrapper used for mocking in tests
 /// @dev This version calculates the rate of tokens using feeds
-contract MockExchangeWrapperUsdFeed is IExchangeV3, TokenPriceHelper {
+contract MockExchangeWrapperUsdFeedL2 is IExchangeV3, TokenPriceHelperL2 {
     using SafeERC20 for IERC20;
     using TokenUtils for address;
 

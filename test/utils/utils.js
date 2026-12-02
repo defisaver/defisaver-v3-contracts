@@ -1663,7 +1663,7 @@ const resetForkToBlock = async (block) => {
 
 const mockChainlinkPriceFeed = async () => {
     const mockChainlinkFeedRegistryBytecode =
-        require('../../artifacts/contracts/mocks/MockChainlinkFeedRegistry.sol/MockChainlinkFeedRegistry.json').deployedBytecode;
+        require('../../artifacts/contracts/mocks/test/MockChainlinkFeedRegistry.sol/MockChainlinkFeedRegistry.json').deployedBytecode;
     await setCode(addrs[network].FEED_REGISTRY, mockChainlinkFeedRegistryBytecode);
     const registryInstance = await hre.ethers.getContractFactory('MockChainlinkFeedRegistry');
     const registry = await registryInstance.attach(addrs[network].FEED_REGISTRY);
