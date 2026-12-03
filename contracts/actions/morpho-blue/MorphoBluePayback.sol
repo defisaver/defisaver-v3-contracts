@@ -71,7 +71,7 @@ contract MorphoBluePayback is ActionBase, MorphoBlueHelper {
         (uint256 currentDebt, uint256 borrowShares) =
             getCurrentDebt(_params.marketParams, _params.onBehalf);
         bool maxPayback;
-        if (_params.paybackAmount > currentDebt) {
+        if (_params.paybackAmount >= currentDebt) {
             _params.paybackAmount = currentDebt;
             maxPayback = true;
         }
