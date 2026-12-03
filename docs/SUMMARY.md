@@ -24,10 +24,7 @@
   * [Pause Control](protocol/security-and-audits/pause-control.md)
   * [Admin access control](protocol/security-and-audits/admin-access-control.md)
 * [Deployed contracts](protocol/deployed-contracts.md)
-
-***
-
-* [Deployed strategies](deployed-strategies.md)
+* [Deployed strategies](protocol/deployed-strategies.md)
 
 ## Deployed Actions <a href="#actions" id="actions"></a>
 

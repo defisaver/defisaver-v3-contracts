@@ -30,3 +30,6 @@ Linea addresses
 Plasma addresses
 {% endembed %}
 
+{% embed url="https://github.com/defisaver/defisaver-v3-contracts/blob/main/addresses/avalanche.json" %}
+Avalanche addresses
+{% endembed %}
