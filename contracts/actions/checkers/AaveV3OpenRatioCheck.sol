@@ -46,7 +46,7 @@ contract AaveV3OpenRatioCheck is ActionBase, AaveV3RatioHelper {
 
         if (user == address(0)) user = address(this); // default to proxy
 
-        uint256 currRatio = getRatio(market, user);
+        uint256 currRatio = getSafetyRatioWithLtvZeroFallback(market, user);
 
         /// @notice If `targetRatio` is 999% or more then skip `RATIO_OFFSET` check because it is very hard to be precise under 5%.
         if (targetRatio < RATIO_LIMIT) {
