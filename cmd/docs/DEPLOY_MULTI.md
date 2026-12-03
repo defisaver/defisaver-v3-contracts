@@ -2,7 +2,7 @@
 
 `deploy-multi` builds, deploys and verifies zero-argument contracts on one or more networks without changing the repository network.
 
-Supported networks are `mainnet`, `arbitrum`, `optimism`, `base`, `linea` and `plasma`.
+Supported networks are `mainnet`, `arbitrum`, `optimism`, `base`, `linea`, `plasma` and `avalanche`.
 
 Each contract gets an isolated compiler input. Progress is saved in a run manifest under `deployments/multi/runs`, so an interrupted run can continue without redeploying completed contracts. Successful deployments are also written to the matching file in `addresses`.
 

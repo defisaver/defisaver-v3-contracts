@@ -260,6 +260,28 @@ async function deployContract({
         );
 }
 
+/**
+ * @notice Helper function to get the change time and registry status for a contract.
+ * @dev Simplified function. Doesn't cover all cases and some contracts statuses will need to be manually adapted in json file.
+ */
+function getRegistryStatus(contract) {
+    if (
+        contract.sourceName.startsWith('contracts/actions/') ||
+        contract.sourceName.startsWith('contracts/triggers/')
+    ) {
+        return { changeTime: 86400, inRegistry: true };
+    }
+    if (
+        contract.name === 'RecipeExecutor' ||
+        contract.name === 'StrategyExecutor' ||
+        contract.name === 'StrategyExecutorL2' ||
+        contract.name === 'BotAuth'
+    ) {
+        return { changeTime: 604800, inRegistry: true };
+    }
+    return { changeTime: 0, inRegistry: false };
+}
+
 /** @notice Record a deployment in the network address file and move the previous address into history. */
 function updateAddress(network, contract, address, root = ROOT) {
     const file = path.join(root, 'addresses', `${network}.json`);
@@ -282,7 +304,7 @@ function updateAddress(network, contract, address, root = ROOT) {
         ];
         previous.address = address;
     } else {
-        const inRegistry = contract.sourceName.startsWith('contracts/actions/');
+        const { inRegistry, changeTime } = getRegistryStatus(contract);
         entries.push({
             name: contract.name,
             address,
@@ -290,7 +312,7 @@ function updateAddress(network, contract, address, root = ROOT) {
             path: contract.sourceName,
             version: '1.0.0',
             inRegistry,
-            changeTime: inRegistry ? 86400 : 0,
+            changeTime,
             registryIds: [],
             history: [],
         });

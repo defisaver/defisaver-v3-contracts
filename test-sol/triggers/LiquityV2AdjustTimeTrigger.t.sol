@@ -17,7 +17,7 @@ import {
 import {
     LiquityV2AdjustTimeTrigger
 } from "../../contracts/triggers/LiquityV2AdjustTimeTrigger.sol";
-import { MockLiquityV2PriceFeed } from "../../contracts/mocks/MockLiquity2PriceFeed.sol";
+import { MockLiquityV2PriceFeed } from "../../contracts/mocks/test/MockLiquity2PriceFeed.sol";
 import { LiquityV2ExecuteActions } from "../utils/executeActions/LiquityV2ExecuteActions.sol";
 import { SmartWallet } from "../utils/SmartWallet.sol";
 import { LiquityV2Encode } from "../utils/encode/LiquityV2Encode.sol";

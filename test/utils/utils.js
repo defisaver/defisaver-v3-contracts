@@ -19,6 +19,7 @@ const addrs = {
         REGISTRY_ADDR: '0x287778F121F134C66212FB16c9b53eC991D32f5b',
         PROXY_AUTH_ADDR: '0x149667b6FAe2c63D1B4317C716b0D0e4d3E2bD70',
         OWNER_ACC: '0xBc841B0dE0b93205e912CFBBd1D0c160A1ec6F00',
+        USDC_ADDR: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
         WETH_ADDRESS: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
         DAI_ADDRESS: '0x6b175474e89094c44da98b954eedeac495271d0f',
         ETH_ADDR: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',
@@ -236,6 +237,20 @@ const addrs = {
         AAVE_V3_POOL_DATA_PROVIDER: '0xf2D6E38B407e31E7E7e4a16E6769728b76c7419F',
         DFS_SAFE_FACTORY: '0xdf92F1c22A4E114919B14bdb274071d5a55E3E58',
     },
+    avalanche: {
+        REGISTRY_ADDR: '0x3f45907861127fE6Ac657ff56e860026Fb7e16d1',
+        OWNER_ACC: '0x86B02769CBC4368463E86c1614C21eF08203bbE2',
+        WETH_ADDRESS: '0x49D5c2BdFfac6CE2BFdB6640F4F80f226bc10bAB', // Real Wrapped ETH.e on Avalanche, this is NOT wrapped native coin, for that, use WAVAX_ADDRESS
+        WAVAX_ADDRESS: '0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7', // WAVAX on Avalanche. This is WETH inside DFS contracts
+        DAI_ADDRESS: '0xd586E7F844cEa2F87f50152665BCbc2C279D8d70', // DAI.e
+        USDC_ADDR: '0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E',
+        AAVE_MARKET: '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb',
+        ETH_ADDR: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',
+        ADMIN_VAULT: '0x2dB1d447302E58b79E1fA1ECbb73958AD1C15c8C',
+        ADMIN_ACC: '0xcEd18C818b818ee9Cd2501C9D6143EBeD3375f73',
+        AAVE_V3_POOL_DATA_PROVIDER: '0x243Aa95cAC2a25651eda86e80bEe66114413c43b',
+        DFS_SAFE_FACTORY: '0x6Dd88E79C6aBd605cF4edF4Dc939E9C0E4005b17',
+    },
 };
 
 const REGISTRY_ADDR = '0x287778F121F134C66212FB16c9b53eC991D32f5b';
@@ -320,6 +335,7 @@ const chainIds = {
     base: 8453,
     linea: 59144,
     plasma: 9745,
+    avalanche: 43114,
 };
 
 const AAVE_FL_FEE = 0.09; // TODO: can we fetch this dynamically
@@ -446,7 +462,10 @@ async function findBalancesSlot(tokenAddress) {
     const account = hre.ethers.constants.AddressZero;
     const probeA = encode(['uint'], [1]);
     const probeB = encode(['uint'], [2]);
-    const token = await hre.ethers.getContractAt(erc20Artifact, tokenAddress);
+    const token = await hre.ethers.getContractAt(
+        'contracts/interfaces/token/IERC20.sol:IERC20',
+        tokenAddress,
+    );
     let setStorageMethod;
     if (hre.network.config.isAnvil) {
         setStorageMethod = 'anvil_setStorageAt';
@@ -672,6 +691,45 @@ const getAddrFromRegistry = async (name) => {
     // }
     const addr = await registry.getAddr(getNameId(name));
     return addr;
+};
+
+// Fund an account on the active test fork, including freshly generated signing wallets.
+const setNativeBalance = async (account, amount) => {
+    const value = hre.ethers.utils.hexValue(amount);
+    if (hre.network.config.type === 'tenderly') {
+        return hre.network.provider.send('tenderly_setBalance', [[account], value]);
+    }
+    return hre.network.provider.send('hardhat_setBalance', [account, value]);
+};
+
+// Use the network's deployed contracts for entries that have yet to be registered on-chain.
+const ensureForkRegistryEntries = async (names) => {
+    const deployments = JSON.parse(fs.readFileSync(`addresses/${network}.json`, 'utf8'));
+    const registry = await hre.ethers.getContractAt('DFSRegistry', addrs[network].REGISTRY_ADDR);
+    const owner = getOwnerAddr();
+    const missing = [];
+    for (const name of names) {
+        if ((await registry.getAddr(getNameId(name))) === nullAddress) {
+            const entry = deployments.find((d) => d.name === name);
+            if (!entry || (await hre.ethers.provider.getCode(entry.address)) === '0x') {
+                throw new Error(`Missing ${network} deployment for ${name}`);
+            }
+            missing.push(entry);
+        }
+    }
+    if (!missing.length) return;
+
+    await setNativeBalance(owner, hre.ethers.utils.parseEther('10'));
+    const impersonate = hre.network.config.type !== 'tenderly';
+    if (impersonate) await impersonateAccount(owner);
+    try {
+        const ownedRegistry = registry.connect(hre.ethers.provider.getSigner(owner));
+        for (const { id, address, changeTime } of missing) {
+            await (await ownedRegistry.addNewContract(id, address, changeTime)).wait();
+        }
+    } finally {
+        if (impersonate) await stopImpersonatingAccount(owner);
+    }
 };
 
 const getProxyWithSigner = async (signer, addr) => {
@@ -1619,7 +1677,7 @@ const setupExchangeFork = async (sellAction = 'DFSSell') => {
 };
 const mockChainlinkPriceFeed = async () => {
     const mockChainlinkFeedRegistryBytecode =
-        require('../../artifacts/contracts/mocks/MockChainlinkFeedRegistry.sol/MockChainlinkFeedRegistry.json').deployedBytecode;
+        require('../../artifacts/contracts/mocks/test/MockChainlinkFeedRegistry.sol/MockChainlinkFeedRegistry.json').deployedBytecode;
     await setCode(addrs[network].FEED_REGISTRY, mockChainlinkFeedRegistryBytecode);
     const registryInstance = await hre.ethers.getContractFactory('MockChainlinkFeedRegistry');
     const registry = await registryInstance.attach(addrs[network].FEED_REGISTRY);
@@ -1914,6 +1972,8 @@ module.exports = {
     openStrategyAndBundleStorage,
     redeployCore,
     getOwnerAddr,
+    setNativeBalance,
+    ensureForkRegistryEntries,
     getAdminAddr,
     getWeth,
     BN2Float,

@@ -62,24 +62,34 @@ const networks = {
         keyEnv: 'ENCRYPTED_KEY_PLASMA',
         weth: '0x6100E367285b01F48D07953803A2d8dCA5D19873',
     },
+    avalanche: {
+        prefix: 'Avalanche',
+        chainId: 43114,
+        rpcEnv: 'AVALANCHE_NODE',
+        txType: 2,
+        explorer: 'snowscan.xyz',
+        keyEnv: 'ENCRYPTED_KEY_AVALANCHE',
+        weth: '0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7',
+    },
 };
 
 const wethAddress = Object.fromEntries(Object.values(networks).map((n) => [n.prefix, n.weth]));
 /** @notice Build Hardhat network entries from the shared chain settings and environment variables. */
 const hardhatNetworks = () =>
     Object.fromEntries(
-        Object.entries(networks).map(([name, n]) => [
-            name,
-            {
-                url: process.env[n.rpcEnv],
-                accounts: [process.env[`PRIV_KEY_${name.toUpperCase()}`]],
-                chainId: n.chainId,
-                name: name === 'optimism' ? 'optimistic' : name,
-                txType: n.txType,
-                blockExplorer: n.explorer,
-                contractVerification: true,
-            },
-        ]),
+        Object.entries(networks)
+            .filter(([, n]) => process.env[n.rpcEnv])
+            .map(([name, n]) => [
+                name,
+                {
+                    url: process.env[n.rpcEnv],
+                    chainId: n.chainId,
+                    name: name === 'optimism' ? 'optimistic' : name,
+                    txType: n.txType,
+                    blockExplorer: n.explorer,
+                    contractVerification: true,
+                },
+            ]),
     );
 
 module.exports = { solidity, networks, wethAddress, hardhatNetworks };

@@ -3,7 +3,7 @@ pragma solidity =0.8.24;
 
 import { SafeModuleAuth } from "../../contracts/core/strategy/SafeModuleAuth.sol";
 import { WalletAuth } from "../../contracts/core/strategy/WalletAuth.sol";
-import { MockSafeModulePermission } from "../../contracts/mocks/MockSafeModulePermission.sol";
+import { MockSafeModulePermission } from "../../contracts/mocks/test/MockSafeModulePermission.sol";
 import { StrategyExecutor } from "../../contracts/core/strategy/StrategyExecutor.sol";
 import { RecipeExecutor } from "../../contracts/core/RecipeExecutor.sol";
 import { StrategyModel } from "../../contracts/core/strategy/StrategyModel.sol";

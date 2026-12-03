@@ -12,6 +12,7 @@ const supportedNetworks = {
     base: '8453',
     linea: '59144',
     plasma: '9745',
+    avalanche: '43114',
 };
 
 const getNetworkId = (network) => supportedNetworks[network];

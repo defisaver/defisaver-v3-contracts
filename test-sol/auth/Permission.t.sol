@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.24;
 
-import { MockPermission } from "../../contracts/mocks/MockPermission.sol";
+import { MockPermission } from "../../contracts/mocks/test/MockPermission.sol";
 import { IInstaAccount } from "../../contracts/interfaces/protocols/insta/IInstaAccount.sol";
 import { ISafe } from "../../contracts/interfaces/protocols/safe/ISafe.sol";
 import { IDSAuthority } from "../../contracts/interfaces/DS/IDSAuthority.sol";

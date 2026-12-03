@@ -2,7 +2,7 @@
 
 pragma solidity =0.8.24;
 
-import { SafeModulePermission } from "../auth/SafeModulePermission.sol";
+import { SafeModulePermission } from "../../auth/SafeModulePermission.sol";
 
 contract MockSafeModulePermission is SafeModulePermission {
     function enableModule(address _moduleAddr) public {

@@ -418,7 +418,7 @@ const mockSparkOracle = async (marketAddress = null) => {
 
     // replace oracle code with the mock and seed it with the fetched prices
     const mockBytecode =
-        require('../../artifacts/contracts/mocks/MockSparkOracle.sol/MockSparkOracle.json').deployedBytecode;
+        require('../../artifacts/contracts/mocks/test/MockSparkOracle.sol/MockSparkOracle.json').deployedBytecode;
     await setCode(oracleAddr, mockBytecode);
 
     const mockOracle = await hre.ethers.getContractAt('MockSparkOracle', oracleAddr);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.24;
 
-import { MockSafeModulePermission } from "../../contracts/mocks/MockSafeModulePermission.sol";
+import { MockSafeModulePermission } from "../../contracts/mocks/test/MockSafeModulePermission.sol";
 import { ISafe } from "../../contracts/interfaces/protocols/safe/ISafe.sol";
 
 import { BaseTest } from "../utils/BaseTest.sol";
