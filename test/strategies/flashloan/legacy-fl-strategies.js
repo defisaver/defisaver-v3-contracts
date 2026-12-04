@@ -1,6 +1,8 @@
 const hre = require('hardhat');
 const { expect } = require('chai');
 const dfs = require('@defisaver/sdk');
+const automationSdk = require('@defisaver/automation-sdk');
+const mainnetDeployments = require('../../../addresses/mainnet.json');
 const { ilks } = require('@defisaver/tokens');
 const {
     addrs,
@@ -20,6 +22,8 @@ const {
     WETH_ADDRESS,
     DAI_ADDR,
     ETH_ADDR,
+    LUSD_ADDR,
+    BALANCER_VAULT_ADDR,
 } = require('../../utils/utils');
 const { executeSafeTx } = require('../../utils/safe');
 const { MCD_MANAGER_ADDR } = require('../../utils/mcd');
@@ -29,14 +33,17 @@ const { ethers } = hre;
 const { parseUnits, defaultAbiCoder: abi, hexZeroPad } = ethers.utils;
 const { AddressZero, MaxUint256 } = ethers.constants;
 const MAKER_STRATEGY_ID = 7;
+const LIQUITY_STRATEGY_ID = 14;
 const MAKER_PAUSE_PROXY = '0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB';
 const MAKER_LENDER = '0x60744434d6339a6B27d73d9Eda62b6F66a0a04FA';
 const tokenAt = (address) =>
     ethers.getContractAt('contracts/interfaces/token/IERC20.sol:IERC20', address);
 const balanceOf = async (token, account) => (await tokenAt(token)).balanceOf(account);
+const mainnetContract = (name) =>
+    ethers.getContractAt(name, mainnetDeployments.find((entry) => entry.name === name).address);
 const word = (value) => hexZeroPad(ethers.BigNumber.from(value).toHexString(), 32);
 
-describe('Legacy FLMaker mainnet strategy', function () {
+describe('Legacy mainnet flash loan strategies', function () {
     this.timeout(1_000_000);
 
     let sender;
@@ -44,6 +51,7 @@ describe('Legacy FLMaker mainnet strategy', function () {
     let storage;
     let bundles;
     let maker;
+    let balancer;
     let wrapper;
     let strategyCount;
     let bundleCount;
@@ -67,18 +75,24 @@ describe('Legacy FLMaker mainnet strategy', function () {
         strategyCount = await storage.getStrategyCount();
         bundleCount = await bundles.getBundleCount();
 
-        const strategy = await storage.getStrategy(MAKER_STRATEGY_ID);
-        expect(strategy.name).to.equal('McdCloseToDaiStrategy2');
-        expect(strategy.actionIds[0]).to.equal(getNameId('FLMaker'));
         const dependencies = new Set([
             'RecipeExecutor',
             'StrategyExecutorID',
             'SubStorage',
             'WrapperExchangeRegistry',
-            ...strategy.actionIds.slice(1),
-            ...strategy.triggerIds,
         ]);
         const registry = await ethers.getContractAt('DFSRegistry', addrs.mainnet.REGISTRY_ADDR);
+        for (const [id, name, actionName] of [
+            [MAKER_STRATEGY_ID, 'McdCloseToDaiStrategy2', 'FLMaker'],
+            [LIQUITY_STRATEGY_ID, 'LiquityCloseToCollStrategy2', 'FLBalancer'],
+        ]) {
+            const strategy = await storage.getStrategy(id);
+            expect(strategy.name).to.equal(name);
+            expect(strategy.actionIds[0]).to.equal(getNameId(actionName));
+            for (const dependency of [...strategy.actionIds.slice(1), ...strategy.triggerIds]) {
+                dependencies.add(dependency);
+            }
+        }
         registryBefore = await Promise.all(
             [...dependencies].map(async (name) => {
                 const id = name.startsWith('0x') ? name : getNameId(name);
@@ -91,7 +105,9 @@ describe('Legacy FLMaker mainnet strategy', function () {
             bot,
         );
         maker = await redeploy('FLMaker');
-        expect(await registry.getAddr(strategy.actionIds[0])).to.equal(maker.address);
+        balancer = await redeploy('FLBalancer');
+        expect(await getAddrFromRegistry('FLMaker')).to.equal(maker.address);
+        expect(await getAddrFromRegistry('FLBalancer')).to.equal(balancer.address);
         await addBotCaller(bot.address);
         wrapper = addrs.mainnet.UNISWAP_V3_WRAPPER;
         const wrapperRegistry = await ethers.getContractAt(
@@ -171,11 +187,11 @@ describe('Legacy FLMaker mainnet strategy', function () {
         }
     };
 
-    const execute = async (proxy, sub, amount, remainingActions) => {
-        // Strategy 7 supplies the FLMaker action ID. Its first calldata item is FlashLoanParams.
-        const loanData = maker.interface.encodeFunctionResult('parseInputs', [
+    const execute = async (proxy, sub, fl, tokens, amount, remainingActions) => {
+        // StrategyStorage supplies the standalone action ID. Encode only its FlashLoanParams.
+        const loanData = fl.interface.encodeFunctionResult('parseInputs', [
             {
-                tokens: [],
+                tokens,
                 amounts: [amount],
                 modes: [],
                 onBehalfOf: AddressZero,
@@ -201,11 +217,13 @@ describe('Legacy FLMaker mainnet strategy', function () {
         );
         const receipt = await tx.wait();
         const event = receipt.logs
-            .filter((log) => log.address.toLowerCase() === maker.address.toLowerCase())
-            .map((log) => maker.interface.parseLog(log))
+            .filter((log) => log.address.toLowerCase() === fl.address.toLowerCase())
+            .map((log) => fl.interface.parseLog(log))
             .find((log) => log.name === 'ActionEvent');
-        expect(event, 'FLMaker ActionEvent').not.to.equal(undefined);
-        expect(event.args[0].hash).to.equal(ethers.utils.id('FLMaker'));
+        expect(event, 'standalone flash loan ActionEvent').not.to.equal(undefined);
+        expect(event.args[0].hash.slice(0, 10)).to.equal(
+            (await storage.getStrategy(sub[0])).actionIds[0],
+        );
         await assertDeploymentUnchanged();
     };
 
@@ -257,7 +275,7 @@ describe('Legacy FLMaker mainnet strategy', function () {
                 new dfs.actions.basic.SendTokenAction(DAI_ADDR, maker.address, '0'),
                 new dfs.actions.basic.SendTokenAction(DAI_ADDR, sender.address, MaxUint256),
             ];
-            await execute(proxy, sub, amount, remainingActions);
+            await execute(proxy, sub, maker, [], amount, remainingActions);
             const after = await vat.urns(ilk.ilkBytes, urn);
             expect(after.ink).to.equal(0);
             expect(after.art).to.equal(0);
@@ -267,4 +285,71 @@ describe('Legacy FLMaker mainnet strategy', function () {
             expect(await dai.allowance(maker.address, MAKER_LENDER)).to.equal(0);
         });
     }
+    it('FLBalancer executes a new Liquity close-to-collateral subscription for strategy 14', async () => {
+        const proxy = await getProxy(sender.address);
+        const collateral = parseUnits('15');
+        await setBalance(WETH_ADDRESS, proxy.address, collateral);
+        const view = await mainnetContract('LiquityView');
+        const borrow = parseUnits('2000');
+        const { upperHint, lowerHint } = await view.getInsertPosition(collateral, borrow, 20, 42);
+        const open = new dfs.actions.liquity.LiquityOpenAction(
+            parseUnits('1'),
+            collateral,
+            borrow,
+            proxy.address,
+            sender.address,
+            upperHint,
+            lowerHint,
+        );
+        await walletCall(
+            proxy,
+            await getAddrFromRegistry('LiquityOpen'),
+            open.encodeForDsProxyCall()[1],
+        );
+        const { troveStatus, debtAmount } = await view.getTroveInfo(proxy.address);
+        expect(troveStatus).to.equal(1);
+
+        const sub = automationSdk.strategySubService.liquityEncode.closeOnPrice(
+            automationSdk.enums.RatioState.OVER,
+            1,
+            WETH_ADDRESS,
+            WETH_ADDRESS,
+            1,
+        );
+        expect(sub[0]).to.equal(LIQUITY_STRATEGY_ID);
+        expect(sub[1]).to.equal(false);
+
+        const uni = await mainnetContract('UniswapWrapperV3');
+        const router = await ethers.getContractAt('IUniswapRouter', await uni.router());
+        // Closing burns the 200 LUSD gas reserve. Quote the rest with room for the sell fee.
+        const netDebt = debtAmount.sub(parseUnits('200'));
+        const [amount] = await router.getAmountsIn(netDebt.mul(101).div(100), [
+            WETH_ADDRESS,
+            LUSD_ADDR,
+        ]);
+        const dust = parseUnits('0.01');
+        await setBalance(WETH_ADDRESS, balancer.address, dust);
+        const vaultBalance = await balanceOf(WETH_ADDRESS, BALANCER_VAULT_ADDR);
+        const ethBefore = await ethers.provider.getBalance(sender.address);
+        await execute(proxy, sub, balancer, [WETH_ADDRESS], amount, [
+            new dfs.actions.basic.SellAction(
+                formatExchangeObj(WETH_ADDRESS, LUSD_ADDR, amount, uni.address),
+                proxy.address,
+                proxy.address,
+            ),
+            new dfs.actions.liquity.LiquityCloseAction(proxy.address, proxy.address),
+            new dfs.actions.basic.GasFeeAction('1500000', WETH_ADDRESS, '0'),
+            new dfs.actions.basic.SendTokenAction(WETH_ADDRESS, balancer.address, '0'),
+            new dfs.actions.basic.SendTokenAndUnwrapAction(
+                WETH_ADDRESS,
+                sender.address,
+                MaxUint256,
+            ),
+            new dfs.actions.basic.SendTokenAction(LUSD_ADDR, sender.address, MaxUint256),
+        ]);
+        expect((await view.getTroveInfo(proxy.address)).troveStatus).to.equal(2);
+        expect(await ethers.provider.getBalance(sender.address)).to.be.gt(ethBefore);
+        expect(await balanceOf(WETH_ADDRESS, balancer.address)).to.equal(dust);
+        expect(await balanceOf(WETH_ADDRESS, BALANCER_VAULT_ADDR)).to.be.gte(vaultBalance);
+    });
 });
