@@ -2379,14 +2379,16 @@
     },
     {
         "name": "FLMaker",
-        "address": "0x0f8C3368cADF78167F5355D746Ed7b2A826A6e3b",
+        "address": "0xBB534F78e645DA3C197eeDbc2df655Fd14b4517c",
         "id": "0x354c4555",
-        "path": "deprecated/contracts/flashloan/FLMaker.sol",
-        "version": "1.0.3",
+        "path": "contracts/actions/flashloan/FLMaker.sol",
+        "version": "1.0.5",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": [
+            "0x6aD6D945993572CdFF359A0E20178753D524Bd32",
+            "0x0f8C3368cADF78167F5355D746Ed7b2A826A6e3b",
             "0x672DE08e36A1698fD5e9E34045F81558dB4c1AFE",
             "0x5DCf600C35ae2752A8a11eB7C489EF3D93126fB4",
             "0xd393582bE148A45585aB202Fa7Cc789Fa5127223"
@@ -2405,14 +2407,15 @@
     },
     {
         "name": "FLBalancer",
-        "address": "0x93d333930c7f7260a1E6061B0a8C0CbdEC95F367",
+        "address": "0xCb6e77f39e3FF218243d8e9f55580278A2092824",
         "id": "0xf97d044f",
-        "path": "deprecated/contracts/flashloan/FLBalancer.sol",
-        "version": "1.0.2",
+        "path": "contracts/actions/flashloan/FLBalancer.sol",
+        "version": "1.0.3",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": [
+            "0x93d333930c7f7260a1E6061B0a8C0CbdEC95F367",
             "0x540a83E36E5E6Aa916A6c591934d800e17115048",
             "0x5C7a9f4635AE4F95da2e45317311AAe255FB71B3"
         ]
