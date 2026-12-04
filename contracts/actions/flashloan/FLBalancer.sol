@@ -15,7 +15,7 @@ import { FLHelper } from "./helpers/FLHelper.sol";
 /// @notice Borrows tokens from the Balancer V2 vault, resumes the recipe, and repays the vault.
 /// @dev RecipeExecutor calls this action directly. The vault callback resumes execution in the
 /// wallet and supplies the first token's principal plus fee as the recipe's first return value.
-/// Retains the standalone flashloan action encoding used by existing strategies.
+/// Mainnet Liquity V1 close strategies use this action. Use FLAction for new strategies.
 contract FLBalancer is ActionBase, ReentrancyGuard, IFlashLoanRecipient, IFlashLoanBase, FLHelper {
     using TokenUtils for address;
 

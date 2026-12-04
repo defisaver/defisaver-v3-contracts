@@ -15,7 +15,7 @@ import { FLHelper } from "./helpers/FLHelper.sol";
 /// @notice Borrows DAI from Maker, resumes the recipe, and approves lender repayment.
 /// @dev RecipeExecutor calls this action directly. Maker calls onFlashLoan, which forwards the
 /// borrowed DAI to the wallet and resumes the recipe with the DAI principal plus Maker's fee.
-/// Retains the standalone flashloan action encoding used by existing strategies.
+/// Mainnet Maker close strategies use this action. Use FLAction for new strategies.
 contract FLMaker is ActionBase, ReentrancyGuard, IERC3156FlashBorrower, IFlashLoanBase, FLHelper {
     using TokenUtils for address;
 
