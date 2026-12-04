@@ -1192,13 +1192,14 @@
     {
         "name": "FLBalancer",
         "deprecated": true,
-        "address": "0xdb28fE77709D88badC86868B27937428C3F48E73",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xf97d044f",
+        "path": "deprecated/contracts/flashloan/FLBalancer.sol",
         "version": "1.0.0",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0xdb28fE77709D88badC86868B27937428C3F48E73"]
     },
     {
         "name": "PriceFeedRegistry",

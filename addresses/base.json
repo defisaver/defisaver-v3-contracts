@@ -323,13 +323,14 @@
     {
         "name": "FLBalancer",
         "deprecated": true,
-        "address": "0x862E533198C9656B75bB6A5dDF0953F7ED5E8507",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xf97d044f",
+        "path": "deprecated/contracts/flashloan/FLBalancer.sol",
         "version": "1.0.0",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x862E533198C9656B75bB6A5dDF0953F7ED5E8507"]
     },
     {
         "name": "FLUniV3",
