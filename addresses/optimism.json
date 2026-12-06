@@ -300,10 +300,10 @@
         ]
     },
     {
-        "name": "DFSPrices",
-        "deprecated": true,
+        "name": "DFSPricesView",
         "address": "0x9b2BAd10669B449E2EF8A8fF14eD0706F033A9a3",
-        "id": "0x066e594a",
+        "id": "0x3d82eb0c",
+        "path": "contracts/views/DFSPricesView.sol",
         "version": "1.0.0",
         "inRegistry": false,
         "changeTime": 0,

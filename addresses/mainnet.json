@@ -440,15 +440,15 @@
         "history": []
     },
     {
-        "name": "DFSPrices",
-        "deprecated": true,
+        "name": "DFSPricesView",
         "address": "0x85f71034bb75500a90ee9878d9fa66f9feaca225",
-        "id": "0x066e594a",
-        "version": "1.0.0",
+        "id": "0x3d82eb0c",
+        "path": "contracts/views/DFSPricesView.sol",
+        "version": "1.0.1",
         "inRegistry": false,
         "changeTime": 0,
         "registryIds": [],
-        "history": []
+        "history": ["0xB414a17dd9DAb4F6E9fC7BBc90b4Fb93A1627c6A"]
     },
     {
         "name": "SaverExchangeRegistry",
