@@ -1172,14 +1172,15 @@
     },
     {
         "name": "TxSaverExecutor",
-        "address": "0x1A3cA3D175A1583A227183e157454C8e26d2E531",
+        "address": "0x8B104f7E9a6e5B78375102b5cb279C4B79544e1E",
         "id": "0x91bfbd87",
         "path": "contracts/tx-saver/TxSaverExecutor.sol",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": [
+            "0x1A3cA3D175A1583A227183e157454C8e26d2E531",
             "0xa1c1e3de24f0efbb2f619b55dd31b16a224344d5",
             "0xe41DB81Eaa636E71A2f4E67D34236f341D5a1B7d"
         ]
