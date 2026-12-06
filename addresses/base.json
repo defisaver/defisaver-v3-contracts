@@ -1582,7 +1582,7 @@
     },
     {
         "name": "AaveV3QuotePriceRangeTrigger",
-        "address": "0x427a2F399B5c7d6Ab380AFa90fc8B4C44015E210",
+        "address": "0xE10D69ed8e20Ff72AA6b94f00545d0D7692aF00D",
         "id": "0x1b12e080",
         "path": "contracts/triggers/AaveV3QuotePriceRangeTrigger.sol",
         "version": "1.0.0",
