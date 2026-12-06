@@ -549,7 +549,7 @@
     },
     {
         "name": "AaveV3ViewSmall",
-        "address": "0xc9D6EfA6e08B66a5Cdc516Bcd5807c2fa69E0f2A",
+        "address": "0xcF91546046F16B3c38b890CC508E280BEffa66b9",
         "id": "0xbac9c32d",
         "path": "contracts/views/AaveV3ViewSmall.sol",
         "version": "1.0.0",
