@@ -36,14 +36,14 @@
     {
         "name": "DFSProxyRegistryController",
         "deprecated": true,
-        "address": "0x493C0dE902E6916128A223F66F37d3b6ee8fA408",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xcbbb53f2",
         "path": "deprecated/contracts/utils/DFSProxyRegistryController.sol",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x493C0dE902E6916128A223F66F37d3b6ee8fA408"]
     },
     {
         "name": "SubProxy",
@@ -677,24 +677,27 @@
     {
         "name": "FLAaveV3",
         "deprecated": true,
-        "address": "0xfbcF23D2BeF8A2C491cfa4dD409D8dF12d431c85",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x8d7fb192",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": ["0x352D4a1622f2DC34c738F542934372855f219F05"]
+        "history": [
+            "0xfbcF23D2BeF8A2C491cfa4dD409D8dF12d431c85",
+            "0x352D4a1622f2DC34c738F542934372855f219F05"
+        ]
     },
     {
         "name": "FLAaveV3WithFee",
         "deprecated": true,
-        "address": "0x8A07E93d2B74A80D726eE4E4A0aC1F906aB5Cc63",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xe10b7b9d",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x8A07E93d2B74A80D726eE4E4A0aC1F906aB5Cc63"]
     },
     {
         "name": "FLAction",

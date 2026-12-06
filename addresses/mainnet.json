@@ -1780,13 +1780,13 @@
     {
         "name": "FLMorphoBlue",
         "deprecated": true,
-        "address": "0x6206C96EAc5EAC546861438A9f953B6BEa50EBAB",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x025e64d8",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x6206C96EAc5EAC546861438A9f953B6BEa50EBAB"]
     },
     {
         "name": "MorphoAaveV3Withdraw",
@@ -2184,24 +2184,24 @@
     {
         "name": "FLAaveV3",
         "deprecated": true,
-        "address": "0xd9D8e68717Ce24CCbf162868aaad7E38d81b05d1",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x8d7fb192",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0xd9D8e68717Ce24CCbf162868aaad7E38d81b05d1"]
     },
     {
         "name": "FLAaveV3WithFee",
         "deprecated": true,
-        "address": "0x5021d70aB7D757D61E0230c472ff89b8B2B8705e",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xe10b7b9d",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x5021d70aB7D757D61E0230c472ff89b8B2B8705e"]
     },
     {
         "name": "FLAaveV3CarryDebt",
@@ -2394,13 +2394,14 @@
     {
         "name": "FLAaveV2",
         "deprecated": true,
-        "address": "0xEA55576383C96A69B3E8beD51Ce0d0294001bc5F",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xb73d5955",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": [
+            "0xEA55576383C96A69B3E8beD51Ce0d0294001bc5F",
             "0xa4d52ED15018a5be4adE5796899e5d75cc8759C1",
             "0x6fE6B0eeeeC7B05d663A99C0805E1A18FbdC6E59"
         ]
@@ -2408,24 +2409,24 @@
     {
         "name": "FLDyDx",
         "deprecated": true,
-        "address": "0x08AC78B418fCB0DDF1096533856A757C28d430d7",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x768ff4da",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x08AC78B418fCB0DDF1096533856A757C28d430d7"]
     },
     {
         "name": "FLGho",
         "deprecated": true,
-        "address": "0xbb67b81dD080a406227A38965d0393f396ddECBc",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xa3dba3d5",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0xbb67b81dD080a406227A38965d0393f396ddECBc"]
     },
     {
         "name": "FLMaker",
@@ -2447,13 +2448,13 @@
     {
         "name": "FLUniV3",
         "deprecated": true,
-        "address": "0x9CAdAC8Be718572F82B672b950c53F0b58483A35",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x44957903",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x9CAdAC8Be718572F82B672b950c53F0b58483A35"]
     },
     {
         "name": "FLBalancer",
@@ -2473,24 +2474,27 @@
     {
         "name": "FLEuler",
         "deprecated": true,
-        "address": "0x66DC6444CdC099153f89332e0d4C87af5C966A75",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x23179eb0",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": ["0xaf591afeCbAa4026Be377AA3cF02dA366f18DE07"]
+        "history": [
+            "0x66DC6444CdC099153f89332e0d4C87af5C966A75",
+            "0xaf591afeCbAa4026Be377AA3cF02dA366f18DE07"
+        ]
     },
     {
         "name": "FLSpark",
         "deprecated": true,
-        "address": "0xe9Fe5a0f5e4B370Ae60d837da58744666D5C06F7",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xf02ebd0f",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0xe9Fe5a0f5e4B370Ae60d837da58744666D5C06F7"]
     },
     {
         "name": "FLAction",

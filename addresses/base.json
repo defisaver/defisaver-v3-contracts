@@ -176,14 +176,14 @@
     {
         "name": "DFSProxyRegistryController",
         "deprecated": true,
-        "address": "0x50bCFC115283dF48Ab6382551B9B93b08E197747",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xcbbb53f2",
         "path": "deprecated/contracts/utils/DFSProxyRegistryController.sol",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x50bCFC115283dF48Ab6382551B9B93b08E197747"]
     },
     {
         "name": "PullToken",
@@ -276,13 +276,13 @@
     {
         "name": "FLAaveV3",
         "deprecated": true,
-        "address": "0x04ce4b2a9F524d976a8eD8a49B9313C5a2C3ccAD",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x8d7fb192",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x04ce4b2a9F524d976a8eD8a49B9313C5a2C3ccAD"]
     },
     {
         "name": "FLAction",
@@ -313,13 +313,13 @@
     {
         "name": "FLAaveV3WithFee",
         "deprecated": true,
-        "address": "0x79Eb9cEe432Cd3e7b09A9eFdB21A733A6d7b4c3A",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xe10b7b9d",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x79Eb9cEe432Cd3e7b09A9eFdB21A733A6d7b4c3A"]
     },
     {
         "name": "FLBalancer",
@@ -336,13 +336,13 @@
     {
         "name": "FLUniV3",
         "deprecated": true,
-        "address": "0x1bA6082D2ef1aB92a55B96264c72Eb8049C964Ce",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x44957903",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x1bA6082D2ef1aB92a55B96264c72Eb8049C964Ce"]
     },
     {
         "name": "AaveV3ATokenPayback",
@@ -1528,7 +1528,7 @@
         "id": "0xd82327eb",
         "path": "contracts/actions/utils/ExecuteCall.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1693,7 +1693,7 @@
         "id": "0xb3fa1599",
         "path": "contracts/triggers-additional/AaveV3MinDebtTrigger.sol",
         "version": "1.0.1",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": ["0xE889613BD7Ed413c05f5b85118f1bFC3FC673ADA"]
@@ -1704,7 +1704,7 @@
         "id": "0xc71e2aae",
         "path": "contracts/triggers-additional/CompV3MinDebtTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1715,7 +1715,7 @@
         "id": "0xf5ec34f5",
         "path": "contracts/triggers-additional/FluidMinDebtTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1726,7 +1726,7 @@
         "id": "0xfb4bc110",
         "path": "contracts/triggers-additional/MorphoBlueMinDebtTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1737,7 +1737,7 @@
         "id": "0xbd30ff8e",
         "path": "contracts/triggers-additional/RequiredAmountAndAllowanceTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1847,7 +1847,7 @@
         "id": "0xb03dd233",
         "path": "contracts/triggers-additional/AaveV3BoostCollateralTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
