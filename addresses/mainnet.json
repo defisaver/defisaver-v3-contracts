@@ -249,13 +249,14 @@
         "address": "0xe1D5DfCc45363296aEa5A03213F9d377B57bB746",
         "id": "0x7c1f8079",
         "path": "contracts/exchangeV3/onchainWrappersV3/UniV3WrapperV3.sol",
-        "version": "1.0.3",
+        "version": "1.0.4",
         "inRegistry": false,
         "changeTime": 0,
         "registryIds": [],
         "history": [
             "0xfd077F7990AeE7A0F59b1aD98c6dBeB9aBFf0D7a",
             "0x54810f6a123B193bb0531C7192B62435Ac468d20",
+            "0x800f1f8F8Ce420F622dEBd96AFc2dd74950F34DB",
             "0xA250D449e8246B0be1ecF66E21bB98678448DEF5"
         ]
     },
@@ -279,11 +280,11 @@
         "deprecated": true,
         "address": "0x50E08820982a88bd28Fc3BBb569971028Db4e091",
         "id": "0xa844064e",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": false,
         "changeTime": 0,
         "registryIds": [],
-        "history": []
+        "history": ["0xB038B11eBf62cC0991600F4D09fde3dc22B71c21"]
     },
     {
         "name": "KyberWrapperV3",
@@ -370,13 +371,14 @@
         "address": "0x2463d84a4ACF9e01Bb28083CB3053f09bffAcc01",
         "id": "0x6eddecea",
         "path": "contracts/exchangeV3/offchainWrappersV3/ZeroxWrapper.sol",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "inRegistry": false,
         "changeTime": 0,
         "registryIds": [],
         "history": [
             "0x11e048f19844B7bAa6D9eA4a20eD4fACF7b757b2",
-            "0x8C82d963eb282cB7A751E551E3997ba66c2C8237"
+            "0x8C82d963eb282cB7A751E551E3997ba66c2C8237",
+            "0x0c4e16899f2059F4e41ddB164317414a5c0d2988"
         ]
     },
     {
@@ -1904,14 +1906,14 @@
     {
         "name": "MorphoAaveV2View",
         "deprecated": true,
-        "address": "0x6518a138Da4ecE07cC6263FB2e7c4Ae773360302",
+        "address": "0x3667d1DB1f47F2c3a2f2411895d3476cc515b687",
         "id": "0x9b2558f5",
         "path": "deprecated/contracts/views/MorphoAaveV2View.sol",
         "version": "1.0.0",
         "inRegistry": false,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x6518a138Da4ecE07cC6263FB2e7c4Ae773360302"]
     },
     {
         "name": "AaveV3Supply",
@@ -4690,7 +4692,9 @@
     {
         "name": "AaveSaverTakerOV2",
         "deprecated": true,
-        "address": "0x8172D625737BF1B13004420d520b627E738ccA0C"
+        "address": "0x8172D625737BF1B13004420d520b627E738ccA0C",
+        "version": "1.0.1",
+        "history": ["0x363a0989697E4071243b36030e7979Cc86f6A03d"]
     },
     {
         "name": "MCDMonitorProxyV2",
