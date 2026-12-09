@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MIT
+
+pragma solidity =0.8.24;
+
+import { IDFSRegistry } from "../../interfaces/core/IDFSRegistry.sol";
+import { ISubStorage } from "../../interfaces/core/ISubStorage.sol";
+import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
+import { DFSIds } from "../../utils/DFSIds.sol";
+import { StrategyModel } from "../../core/strategy/StrategyModel.sol";
+import { CoreHelper } from "../../core/helpers/CoreHelper.sol";
+import { AdminAuth } from "../../auth/AdminAuth.sol";
+
+/// @title StrategyAmountStorage
+contract StrategyAmountStorage is IStrategyAmountStorage, CoreHelper, AdminAuth {
+    mapping(uint256 subId => AmountState amountState) private subAmountState;
+
+    modifier onlySubOwner(uint256 _subId) {
+        StrategyModel.StoredSubData memory subData = ISubStorage(SUB_STORAGE_ADDR).getSub(_subId);
+        if (address(subData.walletAddr) != msg.sender) {
+            revert NotSubOwner(_subId, msg.sender);
+        }
+
+        _;
+    }
+
+    // targetAmount will be sent from subData
+    // token will be from subData, always src token
+    function setAmountState(
+        uint256 _subId,
+        address _token,
+        uint256 _currentAmount,
+        uint256 _targetAmount,
+        bool _isLastExecution
+    ) external onlySubOwner(_subId) returns (uint256) {
+        AmountState memory currentState = subAmountState[_subId];
+
+        bool isInitialized = currentState.wallet == msg.sender;
+
+        if (!isInitialized) {
+            if (_currentAmount > _targetAmount) {
+                revert AmountTooBig(_targetAmount, 0, _currentAmount);
+            }
+
+            // This means backend managed to execute the sub in one go, so we don't need to store the state
+            if (_isLastExecution) return _currentAmount;
+
+            subAmountState[_subId] = AmountState({
+                wallet: msg.sender,
+                token: _token,
+                executedAmount: _currentAmount,
+                targetAmount: _targetAmount
+            });
+
+            return _currentAmount;
+        }
+
+        if (_token != currentState.token) {
+            revert TokenMismatch(_subId, currentState.token, _token);
+        }
+
+        // this means user updated storage or sub outside of the UI and changed the target amount
+        if (_targetAmount != currentState.targetAmount) {
+            revert TargetAmountMismatch(_subId, currentState.targetAmount, _targetAmount);
+        }
+
+        uint256 amountWithCurrentExecution = currentState.executedAmount + _currentAmount;
+        if (amountWithCurrentExecution > currentState.targetAmount) {
+            revert AmountTooBig(
+                currentState.targetAmount, currentState.executedAmount, _currentAmount
+            );
+        }
+
+        // we have reached the target and will disable sub, so we clear the state
+        // TODO -> just check if there is a flag
+        if (_isLastExecution) {
+            delete subAmountState[_subId];
+            return amountWithCurrentExecution;
+        }
+
+        subAmountState[_subId].executedAmount = amountWithCurrentExecution;
+        return amountWithCurrentExecution;
+    }
+
+    // add option for admin?
+    // maybe make it only be clearable when amount is reached? Or make another public func for this
+    function clearAmountState(uint256 _subId) external onlySubOwner(_subId) {
+        delete subAmountState[_subId];
+    }
+
+    function getAmountState(uint256 _subId) external view returns (AmountState memory) {
+        return subAmountState[_subId];
+    }
+}

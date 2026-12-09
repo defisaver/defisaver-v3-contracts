@@ -19,4 +19,5 @@ library DFSIds {
     bytes4 internal constant SFPROXY_ENTRY_POINT = bytes4(keccak256("SFProxyEntryPoint"));
     bytes4 internal constant STRATEGY_PARTIAL_EXECUTION_STORAGE =
         bytes4(keccak256("StrategyPartialExecutionStorage"));
+    bytes4 internal constant STRATEGY_AMOUNT_STORAGE = bytes4(keccak256("StrategyAmountStorage"));
 }
