@@ -5,6 +5,9 @@ pragma solidity =0.8.24;
 import { IDFSRegistry } from "../../interfaces/core/IDFSRegistry.sol";
 import { ISubStorage } from "../../interfaces/core/ISubStorage.sol";
 import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
+import {
+    IStrategyPartialExecutionStorage
+} from "../../interfaces/core/IStrategyPartialExecutionStorage.sol";
 import { DFSIds } from "../../utils/DFSIds.sol";
 import { StrategyModel } from "../../core/strategy/StrategyModel.sol";
 import { CoreHelper } from "../../core/helpers/CoreHelper.sol";
@@ -29,9 +32,12 @@ contract StrategyAmountStorage is IStrategyAmountStorage, CoreHelper, AdminAuth 
         uint256 _subId,
         address _token,
         uint256 _currentAmount,
-        uint256 _targetAmount,
-        bool _isLastExecution
+        uint256 _targetAmount
     ) external onlySubOwner(_subId) returns (uint256) {
+        _requireNonZeroValues(_subId, _token, _currentAmount, _targetAmount);
+
+        bool isLastExecution = _isLastExecution(_subId);
+
         AmountState memory currentState = subAmountState[_subId];
 
         bool isInitialized = currentState.wallet == msg.sender;
@@ -42,7 +48,7 @@ contract StrategyAmountStorage is IStrategyAmountStorage, CoreHelper, AdminAuth 
             }
 
             // This means backend managed to execute the sub in one go, so we don't need to store the state
-            if (_isLastExecution) return _currentAmount;
+            if (isLastExecution) return _currentAmount;
 
             subAmountState[_subId] = AmountState({
                 wallet: msg.sender,
@@ -72,7 +78,7 @@ contract StrategyAmountStorage is IStrategyAmountStorage, CoreHelper, AdminAuth 
 
         // we have reached the target and will disable sub, so we clear the state
         // we dont check if amountWithCurrentExecution == targetAmount because backend can not guarantee exact amount in wei
-        if (_isLastExecution) {
+        if (isLastExecution) {
             delete subAmountState[_subId];
             return amountWithCurrentExecution;
         }
@@ -89,5 +95,27 @@ contract StrategyAmountStorage is IStrategyAmountStorage, CoreHelper, AdminAuth 
 
     function getAmountState(uint256 _subId) external view returns (AmountState memory) {
         return subAmountState[_subId];
+    }
+
+    /// @dev RecipeExecutor ends the partial execution (and deactivates the sub) before the actions run,
+    ///      so a sub that is no longer in partial execution is on its last execution.
+    ///      This is also true for a one-shot execution that never entered partial execution.
+    function _isLastExecution(uint256 _subId) internal view returns (bool) {
+        IStrategyPartialExecutionStorage partialExecutionStorage = IStrategyPartialExecutionStorage(
+            IDFSRegistry(REGISTRY_ADDR).getAddr(DFSIds.STRATEGY_PARTIAL_EXECUTION_STORAGE)
+        );
+
+        return !partialExecutionStorage.isSubInPartialExecution(_subId);
+    }
+
+    function _requireNonZeroValues(
+        uint256 _subId,
+        address _token,
+        uint256 _currentAmount,
+        uint256 _targetAmount
+    ) internal pure {
+        if (_subId == 0 || _token == address(0) || _currentAmount == 0 || _targetAmount == 0) {
+            revert NonZeroValueRequired(_subId, _token, _currentAmount, _targetAmount);
+        }
     }
 }

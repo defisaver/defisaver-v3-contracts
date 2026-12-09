@@ -12,7 +12,6 @@ contract AaveV3AmountBasedCheck is ActionBase {
         uint256 currentAmount;
         uint256 targetAmount;
         uint256 subId;
-        bool isLastExecution;
     }
 
     /// @inheritdoc ActionBase
@@ -30,17 +29,13 @@ contract AaveV3AmountBasedCheck is ActionBase {
         uint256 targetAmount =
             _parseParamUint(inputData.targetAmount, _paramMapping[2], _subData, _returnValues);
         uint256 subId = _parseParamUint(inputData.subId, _paramMapping[3], _subData, _returnValues);
-        bool isLastExecution = _parseParamUint(
-            inputData.isLastExecution ? 1 : 0, _paramMapping[4], _subData, _returnValues
-        ) == 1;
 
         IStrategyAmountStorage amountStorage =
             IStrategyAmountStorage(registry.getAddr(DFSIds.STRATEGY_AMOUNT_STORAGE));
 
         // TODO -> might add more checks here
-        uint256 totalExecutedAmount = amountStorage.setAmountState(
-            subId, token, currentAmount, targetAmount, isLastExecution
-        );
+        uint256 totalExecutedAmount =
+            amountStorage.setAmountState(subId, token, currentAmount, targetAmount);
 
         emit ActionEvent("AaveV3AmountBasedCheck", abi.encode(totalExecutedAmount));
         return bytes32(totalExecutedAmount);

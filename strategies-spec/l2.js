@@ -3991,7 +3991,6 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
         '%currentAmount', // same amount as in borrow action, as that amount will be sold in sell
         '&targetAmount',
         '%subId',
-        '%isLastExecution', // sent by backend. True when last partial execution, false otherwise
     );
 
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
@@ -4100,7 +4099,6 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
         '%currentAmount', // same amount as in borrow action, as that amount will be sold in sell
         '&targetAmount',
         '%subId',
-        '%isLastExecution', // sent by backend. True when last partial execution, false otherwise
     );
 
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
@@ -4207,7 +4205,6 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
         '%currentAmount', // same amount as in pullToken. Max uint for full repay? What if price changes, will we send more than needed to cover all debt and have extra?
         '&targetAmount',
         '%subId',
-        '%isLastExecution', // sent by backend. True when last partial execution, false otherwise
     );
 
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
@@ -4330,7 +4327,6 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
         '%currentAmount', // same amount as in pullToken
         '&targetAmount',
         '%subId',
-        '%isLastExecution', // sent by backend. True when last partial execution, false otherwise
     );
 
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(

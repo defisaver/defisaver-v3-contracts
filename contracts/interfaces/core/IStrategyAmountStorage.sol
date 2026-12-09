@@ -26,12 +26,16 @@ interface IStrategyAmountStorage {
         uint256 subId, uint256 currentStateTargetAmount, uint256 targetAmount
     );
 
+    /// @notice value can not be zero
+    error NonZeroValueRequired(
+        uint256 subId, address token, uint256 currentAmount, uint256 targetAmount
+    );
+
     function setAmountState(
         uint256 _subId,
         address _token,
         uint256 _currentAmount,
-        uint256 _targetAmount,
-        bool _isLastExecution
+        uint256 _targetAmount
     ) external returns (uint256);
     function clearAmountState(uint256 subId) external;
     function getAmountState(uint256 subId) external view returns (AmountState memory);
