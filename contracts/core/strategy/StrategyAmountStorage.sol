@@ -71,7 +71,7 @@ contract StrategyAmountStorage is IStrategyAmountStorage, CoreHelper, AdminAuth 
         }
 
         // we have reached the target and will disable sub, so we clear the state
-        // TODO -> just check if there is a flag
+        // we dont check if amountWithCurrentExecution == targetAmount because backend can not guarantee exact amount in wei
         if (_isLastExecution) {
             delete subAmountState[_subId];
             return amountWithCurrentExecution;

@@ -9001,8 +9001,8 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceStrategy = () => {
     aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&minPrice', 'uint256');
     aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&maxPrice', 'uint256');
-    // aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&tsi', 'uint256'); // only used by backend
-    // aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&slippage', 'uint256'); // only used by backend
 
     const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
     aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addTrigger(trigger);
@@ -9098,8 +9098,8 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceStrategy = () => {
     aaveV3GenericFLTsiOptimizedBoostOnPriceStrategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericFLTsiOptimizedBoostOnPriceStrategy.addSubSlot('&minPrice', 'uint256');
     aaveV3GenericFLTsiOptimizedBoostOnPriceStrategy.addSubSlot('&maxPrice', 'uint256');
-    // aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&tsi', 'uint256'); // only used by backend
-    // aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedBoostOnPriceStrategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedBoostOnPriceStrategy.addSubSlot('&slippage', 'uint256'); // only used by backend
 
     const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
     aaveV3GenericFLTsiOptimizedBoostOnPriceStrategy.addTrigger(trigger);
@@ -9207,8 +9207,8 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceStrategy = () => {
     aaveV3GenericTsiOptimizedRepayOnPriceStrategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericTsiOptimizedRepayOnPriceStrategy.addSubSlot('&minPrice', 'uint256');
     aaveV3GenericTsiOptimizedRepayOnPriceStrategy.addSubSlot('&maxPrice', 'uint256');
-    // aaveV3GenericTsiOptimizedRepayOnPriceStrategy.addSubSlot('&tsi', 'uint256'); // only used by backend
-    // aaveV3GenericTsiOptimizedRepayOnPriceStrategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedRepayOnPriceStrategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedRepayOnPriceStrategy.addSubSlot('&slippage', 'uint256'); // only used by backend
 
     const aaveV3Trigger = new dfs.triggers.AaveV3QuotePriceTrigger(
         nullAddress,
@@ -9326,8 +9326,8 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceStrategy = () => {
     aaveV3GenericFLTsiOptimizedRepayOnPriceStrategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericFLTsiOptimizedRepayOnPriceStrategy.addSubSlot('&minPrice', 'uint256');
     aaveV3GenericFLTsiOptimizedRepayOnPriceStrategy.addSubSlot('&maxPrice', 'uint256');
-    // aaveV3GenericFLTsiOptimizedRepayOnPriceStrategy.addSubSlot('&tsi', 'uint256'); // only used by backend
-    // aaveV3GenericFLTsiOptimizedRepayOnPriceStrategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedRepayOnPriceStrategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedRepayOnPriceStrategy.addSubSlot('&slippage', 'uint256'); // only used by backend
 
     const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
     aaveV3GenericFLTsiOptimizedRepayOnPriceStrategy.addTrigger(trigger);

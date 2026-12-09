@@ -54,12 +54,13 @@ contract AaveV3TsiOptimizedRatioCheck is ActionBase, AaveV3RatioHelper {
         uint256 start = uint256(tempStorage.getBytes32(AAVE_V3_RATIO_KEY));
 
         bool isBadDirection = params.ratioState == RatioState.IN_REPAY
-            ? _toComparableRatio(current) < _toComparableRatio(start)
-            : _toComparableRatio(current) > _toComparableRatio(start);
+            ? _toComparableRatio(current) <= _toComparableRatio(start)
+            : _toComparableRatio(current) >= _toComparableRatio(start);
 
-        // Repay: current ratio must be higher or equal. Boost: current ratio must be lower or equal.
+        // Repay: current ratio must be higher. Boost: current ratio must be lower.
         if (isBadDirection) revert BadAfterRatio(start, current);
 
+        // don't wanna throw user close to liquidation
         if (params.ratioState == RatioState.IN_BOOST && current < params.minimumRatio) {
             revert BadAfterRatio(params.minimumRatio, current);
         }

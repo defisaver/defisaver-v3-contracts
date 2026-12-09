@@ -3975,8 +3975,8 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&maxPrice', 'uint256');
-    // aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
-    // aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
 
     const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addTrigger(trigger);
@@ -4074,8 +4074,8 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&maxPrice', 'uint256');
-    // aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
-    // aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
 
     const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addTrigger(trigger);
@@ -4096,6 +4096,7 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
 
     const amountChecker = new dfs.actions.aaveV3.AaveV3AmountBasedCheck(
         '&debtAsset', // because it is src token in sell action
+        // TODO -> Decide if we want to use with FL fee or without
         '%currentAmount', // same amount as in borrow action, as that amount will be sold in sell
         '&targetAmount',
         '%subId',
@@ -4184,8 +4185,8 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&maxPrice', 'uint256');
-    // aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
-    // aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
 
     const aaveV3Trigger = new dfs.triggers.AaveV3QuotePriceTrigger(
         nullAddress,
@@ -4304,8 +4305,8 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&maxPrice', 'uint256');
-    // aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
-    // aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
 
     const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addTrigger(trigger);
@@ -4326,7 +4327,7 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
 
     const amountChecker = new dfs.actions.aaveV3.AaveV3AmountBasedCheck(
         '&collAsset', // because it is src token in sell action
-        '%currentAmount', // same amount as in pullToken. Max uint for full repay?
+        '%currentAmount', // same amount as in pullToken
         '&targetAmount',
         '%subId',
         '%isLastExecution', // sent by backend. True when last partial execution, false otherwise

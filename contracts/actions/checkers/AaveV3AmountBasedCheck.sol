@@ -37,6 +37,7 @@ contract AaveV3AmountBasedCheck is ActionBase {
         IStrategyAmountStorage amountStorage =
             IStrategyAmountStorage(registry.getAddr(DFSIds.STRATEGY_AMOUNT_STORAGE));
 
+        // TODO -> might add more checks here
         uint256 totalExecutedAmount = amountStorage.setAmountState(
             subId, token, currentAmount, targetAmount, isLastExecution
         );
