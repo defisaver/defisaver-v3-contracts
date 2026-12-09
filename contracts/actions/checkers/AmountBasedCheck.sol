@@ -6,7 +6,7 @@ import { ActionBase } from "../ActionBase.sol";
 import { DFSIds } from "../../utils/DFSIds.sol";
 import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
 
-contract AaveV3AmountBasedCheck is ActionBase {
+contract AmountBasedCheck is ActionBase {
     struct Params {
         address token;
         uint256 currentAmount;
@@ -37,7 +37,7 @@ contract AaveV3AmountBasedCheck is ActionBase {
         uint256 totalExecutedAmount =
             amountStorage.setAmountState(subId, token, currentAmount, targetAmount);
 
-        emit ActionEvent("AaveV3AmountBasedCheck", abi.encode(totalExecutedAmount));
+        emit ActionEvent("AmountBasedCheck", abi.encode(totalExecutedAmount));
         return bytes32(totalExecutedAmount);
     }
 

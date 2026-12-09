@@ -3986,7 +3986,7 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
         '&user', // EOA/SW addr from subData
     );
 
-    const amountChecker = new dfs.actions.aaveV3.AaveV3AmountBasedCheck(
+    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
         '&debtAsset', // because it is src token in sell action
         '%currentAmount', // same amount as in borrow action, as that amount will be sold in sell
         '&targetAmount',
@@ -4093,7 +4093,7 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
         '&user', // EOA/SW addr from subData
     );
 
-    const amountChecker = new dfs.actions.aaveV3.AaveV3AmountBasedCheck(
+    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
         '&debtAsset', // because it is src token in sell action
         // TODO -> Decide if we want to use with FL fee or without
         '%currentAmount', // same amount as in borrow action, as that amount will be sold in sell
@@ -4200,7 +4200,7 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
     );
 
     // TODO ->  What if last sell, then cant know exact amount. HANDLE FULL REPAY
-    const amountChecker = new dfs.actions.aaveV3.AaveV3AmountBasedCheck(
+    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
         '&collAsset', // because it is src token in sell action
         '%currentAmount', // same amount as in pullToken. Max uint for full repay? What if price changes, will we send more than needed to cover all debt and have extra?
         '&targetAmount',
@@ -4322,7 +4322,7 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
         '&user', // EOA/SW addr from subData
     );
 
-    const amountChecker = new dfs.actions.aaveV3.AaveV3AmountBasedCheck(
+    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
         '&collAsset', // because it is src token in sell action
         '%currentAmount', // same amount as in pullToken
         '&targetAmount',
