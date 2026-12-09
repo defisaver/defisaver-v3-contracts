@@ -5,6 +5,7 @@ pragma solidity =0.8.24;
 import {
     IStrategyPartialExecutionStorage
 } from "../../interfaces/core/IStrategyPartialExecutionStorage.sol";
+import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
 import { ActionBase } from "../ActionBase.sol";
 import { SubStorage } from "../../core/strategy/SubStorage.sol";
 import { StrategyModel } from "../../core/strategy/StrategyModel.sol";
@@ -12,7 +13,7 @@ import { DFSIds } from "../../utils/DFSIds.sol";
 
 /// @title Updates users sub information on SubStorage contract.
 /// @notice User can only change his own subscriptions.
-/// @dev Clears the partial execution storage for the subscription.
+/// @dev Clears the partial execution storage and the amount storage for the subscription.
 contract UpdateSub is ActionBase {
     /// @param subId Id of the Subscription
     /// @param sub Object that represents the updated sub
@@ -62,6 +63,10 @@ contract UpdateSub is ActionBase {
             registry.getAddr(DFSIds.STRATEGY_PARTIAL_EXECUTION_STORAGE)
         );
         partialExecutionStorage.endExecution(_inputData.subId);
+
+        IStrategyAmountStorage amountStorage =
+            IStrategyAmountStorage(registry.getAddr(DFSIds.STRATEGY_AMOUNT_STORAGE));
+        amountStorage.clearAmountState(_inputData.subId);
 
         SubStorage(SUB_STORAGE_ADDR).updateSubData(_inputData.subId, _inputData.sub);
     }
