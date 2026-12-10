@@ -7,13 +7,14 @@ interface IStrategyAmountStorage {
         address wallet;
         address token;
         uint256 executedAmount;
-        // TODO -> dont wanna read from subStorage, as different strategies might have it on different place
-        // TODO -> also, handling case where user updates outside of the UI
         uint256 targetAmount;
     }
 
     /// @notice only sub owner can start execution
     error NotSubOwner(uint256 subId, address caller);
+
+    /// @notice only sub owner or admin vault owner can clear the amount state
+    error NotAuthorized(uint256 subId, address caller);
 
     /// @notice tokens must match
     error TokenMismatch(uint256 subId, address currentStateToken, address token);

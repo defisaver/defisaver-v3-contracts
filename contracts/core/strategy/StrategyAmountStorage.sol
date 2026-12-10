@@ -87,9 +87,15 @@ contract StrategyAmountStorage is IStrategyAmountStorage, CoreHelper, AdminAuth 
         return amountWithCurrentExecution;
     }
 
-    // add option for admin?
-    // maybe make it only be clearable when amount is reached? Or make another public func for this
-    function clearAmountState(uint256 _subId) external onlySubOwner(_subId) {
+    /// @notice Only sub owner or admin vault owner can clear the amount state.
+    /// @dev Reverts if the caller is not the sub owner or the admin vault owner.
+    /// @param _subId Subscription to clear the amount state for.
+    function clearAmountState(uint256 _subId) external {
+        StrategyModel.StoredSubData memory subData = ISubStorage(SUB_STORAGE_ADDR).getSub(_subId);
+        if (address(subData.walletAddr) != msg.sender && msg.sender != adminVault.owner()) {
+            revert NotAuthorized(_subId, msg.sender);
+        }
+
         delete subAmountState[_subId];
     }
 

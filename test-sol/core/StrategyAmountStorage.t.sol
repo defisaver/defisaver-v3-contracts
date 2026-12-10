@@ -68,14 +68,25 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
         _assertStateEmpty(SUB_ID);
     }
 
-    function test_should_revert_when_clearing_amount_state_as_non_owner() public {
+    /// @dev Only the admin vault owner is privileged, the vault admin is not.
+    function test_should_revert_when_clearing_amount_state_as_unauthorized_caller() public {
+        address vaultAdmin = cut.adminVault().admin();
+
         _startPartialExecution(SUB_ID, subOwnerWallet);
         _setAmountState(CHUNK);
 
         vm.expectRevert(
-            abi.encodeWithSelector(IStrategyAmountStorage.NotSubOwner.selector, SUB_ID, bob)
+            abi.encodeWithSelector(IStrategyAmountStorage.NotAuthorized.selector, SUB_ID, bob)
         );
         prank(bob);
+        cut.clearAmountState(SUB_ID);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IStrategyAmountStorage.NotAuthorized.selector, SUB_ID, vaultAdmin
+            )
+        );
+        prank(vaultAdmin);
         cut.clearAmountState(SUB_ID);
 
         _assertState(SUB_ID, CHUNK);
@@ -264,6 +275,16 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
         assertEq(state.token, OTHER_TOKEN);
         assertEq(state.executedAmount, 1);
         assertEq(state.targetAmount, 2);
+    }
+
+    function test_should_clear_amount_state_as_admin_vault_owner() public {
+        _startPartialExecution(SUB_ID, subOwnerWallet);
+        _setAmountState(CHUNK);
+
+        prank(cut.adminVault().owner());
+        cut.clearAmountState(SUB_ID);
+
+        _assertStateEmpty(SUB_ID);
     }
 
     function test_should_not_revert_when_clearing_empty_state() public {
