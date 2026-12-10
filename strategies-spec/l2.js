@@ -3987,15 +3987,15 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
     );
 
     const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
-        '&debtAsset', // because it is src token in sell action
-        '%currentAmount', // same amount as in borrow action, as that amount will be sold in sell
+        '&debtAsset', // src token in sell action
+        '%currentAmount', // same amount as in borrow action
         '&targetAmount',
         '%subId',
     );
 
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
-        '&debtAsset', // because it is src token in sell action
-        '&collAsset', // because it is dest token in sell action
+        '&debtAsset', // src token in sell action
+        '&collAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
     );
@@ -4094,16 +4094,15 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
     );
 
     const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
-        '&debtAsset', // because it is src token in sell action
-        // TODO -> Decide if we want to use with FL fee or without
-        '%currentAmount', // same amount as in borrow action, as that amount will be sold in sell
+        '&debtAsset', // src token in sell action
+        '%currentAmount', // same amount as in borrow action
         '&targetAmount',
         '%subId',
     );
 
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
-        '&debtAsset', // because it is src token in sell action
-        '&collAsset', // because it is dest token in sell action
+        '&debtAsset', // src token in sell action
+        '&collAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
     );
@@ -4178,7 +4177,7 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&marketAddr', 'address');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&user', 'address');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&ratioState', 'uint8');
-    // TODO -> we can even omit this field
+    // TODO -> we can even omit this field, left for compatibility
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minimumRatio', 'uint256');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
@@ -4199,17 +4198,16 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
         '&user', // EOA/SW addr from subData
     );
 
-    // TODO ->  What if last sell, then cant know exact amount. HANDLE FULL REPAY
     const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
-        '&collAsset', // because it is src token in sell action
-        '%currentAmount', // same amount as in pullToken. Max uint for full repay? What if price changes, will we send more than needed to cover all debt and have extra?
+        '&collAsset', // src token in sell action
+        '%currentAmount', // same amount as in pullToken
         '&targetAmount',
         '%subId',
     );
 
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
-        '&collAsset', // because it is src token in sell action
-        '&debtAsset', // because it is dest token in sell action
+        '&collAsset', // src token in sell action
+        '&debtAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
     );
@@ -4261,7 +4259,7 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
     const sendTokenAndUnwrapAction = new dfs.actions.basic.SendTokenAndUnwrapAction(
         '&debtAsset', // from subData
         '&eoa', // send to EOA
-        '%maxUint', // send all debt asset to EOA, if any
+        '%maxUint', // send all extra debt asset to EOA, if any
     );
 
     const checkerAction = new dfs.actions.checkers.AaveV3TsiOptimizedRatioCheckAction(
@@ -4297,7 +4295,7 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&marketAddr', 'address');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&user', 'address');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&ratioState', 'uint8');
-    // TODO -> we can even omit this field
+    // TODO -> we can even omit this field, left for compatibility
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minimumRatio', 'uint256');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
@@ -4323,15 +4321,15 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
     );
 
     const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
-        '&collAsset', // because it is src token in sell action
+        '&collAsset', // src token in sell action
         '%currentAmount', // same amount as in pullToken
         '&targetAmount',
         '%subId',
     );
 
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
-        '&collAsset', // because it is src token in sell action
-        '&debtAsset', // because it is dest token in sell action
+        '&collAsset', // src token in sell action
+        '&debtAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
     );
@@ -4383,7 +4381,7 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
     const sendTokenAndUnwrapAction = new dfs.actions.basic.SendTokenAndUnwrapAction(
         '&debtAsset', // from subData
         '&eoa', // send to EOA
-        '%maxUint', // send all extra debt token to EOA, if any
+        '%maxUint', // send all extra debt asset to EOA, if any
     );
 
     const checkerAction = new dfs.actions.checkers.AaveV3TsiOptimizedRatioCheckAction(
