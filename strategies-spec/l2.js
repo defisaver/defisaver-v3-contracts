@@ -3996,8 +3996,8 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
         '&debtAsset', // because it is src token in sell action
         '&collAsset', // because it is dest token in sell action
-        '&minPrice',
-        '&maxPrice',
+        '&minPrice', // scaled by 1e18
+        '&maxPrice', // scaled by 1e18
     );
 
     const borrowAction = new dfs.actions.aaveV3.AaveV3BorrowAction(
@@ -4104,8 +4104,8 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
         '&debtAsset', // because it is src token in sell action
         '&collAsset', // because it is dest token in sell action
-        '&minPrice',
-        '&maxPrice',
+        '&minPrice', // scaled by 1e18
+        '&maxPrice', // scaled by 1e18
     );
 
     const sellAction = new dfs.actions.basic.SellAction(
@@ -4210,8 +4210,8 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
         '&collAsset', // because it is src token in sell action
         '&debtAsset', // because it is dest token in sell action
-        '&minPrice',
-        '&maxPrice',
+        '&minPrice', // scaled by 1e18
+        '&maxPrice', // scaled by 1e18
     );
 
     const pullTokenAction = new dfs.actions.basic.PullTokenAction(
@@ -4332,8 +4332,8 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
     const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
         '&collAsset', // because it is src token in sell action
         '&debtAsset', // because it is dest token in sell action
-        '&minPrice',
-        '&maxPrice',
+        '&minPrice', // scaled by 1e18
+        '&maxPrice', // scaled by 1e18
     );
 
     const sellAction = new dfs.actions.basic.SellAction(

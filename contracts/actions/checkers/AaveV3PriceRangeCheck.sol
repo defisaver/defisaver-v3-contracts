@@ -10,10 +10,13 @@ import { AaveV3Helper } from "../aaveV3/helpers/AaveV3Helper.sol";
 contract AaveV3PriceRangeCheck is ActionBase, AaveV3Helper {
     error PriceOutOfRange(uint256 currPrice, uint256 minPrice, uint256 maxPrice);
 
+    /// @dev Expected subbed price scale.
+    uint256 public constant PRICE_SCALE = 1e18;
+
     /// @param baseToken Token which is quoted.
     /// @param quoteToken Token in which the price is expressed.
-    /// @param minPrice Min allowed price of base token in quote token, scaled by 1e8.
-    /// @param maxPrice Max allowed price of base token in quote token, scaled by 1e8.
+    /// @param minPrice Min allowed price of base token in quote token, scaled by 1e18.
+    /// @param maxPrice Max allowed price of base token in quote token, scaled by 1e18.
     struct Params {
         address baseToken;
         address quoteToken;
@@ -63,13 +66,13 @@ contract AaveV3PriceRangeCheck is ActionBase, AaveV3Helper {
         inputData = abi.decode(_callData, (Params));
     }
 
-    /// @dev Current price of the base token in quote token, scaled by 1e8
+    /// @dev Current price of the base token in quote token, scaled by 1e18.
     function _getPrice(address _baseToken, address _quoteToken) internal view returns (uint256) {
         address[] memory tokens = new address[](2);
         tokens[0] = _baseToken;
         tokens[1] = _quoteToken;
         uint256[] memory prices = IAaveV3Oracle(AAVE_ORACLE_V3).getAssetsPrices(tokens);
 
-        return prices[0] * 1e8 / prices[1];
+        return prices[0] * PRICE_SCALE / prices[1];
     }
 }
