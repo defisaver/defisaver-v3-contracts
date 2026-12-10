@@ -9024,6 +9024,7 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceStrategy = () => {
         '&collAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
+        '&marketAddr', // from subData
     );
 
     const borrowAction = new dfs.actions.aaveV3.AaveV3BorrowAction(
@@ -9129,6 +9130,7 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceStrategy = () => {
         '&collAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
+        '&marketAddr', // from subData
     );
 
     const sellAction = new dfs.actions.basic.SellAction(
@@ -9232,6 +9234,7 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceStrategy = () => {
         '&debtAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
+        '&marketAddr', // from subData
     );
 
     const pullTokenAction = new dfs.actions.basic.PullTokenAction(
@@ -9353,6 +9356,7 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceStrategy = () => {
         '&debtAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
+        '&marketAddr', // from subData
     );
 
     const sellAction = new dfs.actions.basic.SellAction(

@@ -3,11 +3,13 @@
 pragma solidity =0.8.24;
 
 import { IAaveV3Oracle } from "../../interfaces/protocols/aaveV3/IAaveV3Oracle.sol";
+import {
+    IPoolAddressesProvider
+} from "../../interfaces/protocols/aaveV3/IPoolAddressesProvider.sol";
 import { ActionBase } from "../ActionBase.sol";
-import { AaveV3Helper } from "../aaveV3/helpers/AaveV3Helper.sol";
 
 /// @title Action to check that the current Aave V3 oracle price is inside the allowed range.
-contract AaveV3PriceRangeCheck is ActionBase, AaveV3Helper {
+contract AaveV3PriceRangeCheck is ActionBase {
     error PriceOutOfRange(uint256 currPrice, uint256 minPrice, uint256 maxPrice);
 
     /// @dev Expected subbed price scale.
@@ -17,12 +19,13 @@ contract AaveV3PriceRangeCheck is ActionBase, AaveV3Helper {
     /// @param quoteToken Token in which the price is expressed.
     /// @param minPrice Min allowed price of base token in quote token, scaled by 1e18.
     /// @param maxPrice Max allowed price of base token in quote token, scaled by 1e18.
+    /// @param market Address of the PoolAddressesProvider of the market whose oracle is used.
     struct Params {
         address baseToken;
         address quoteToken;
         uint256 minPrice;
         uint256 maxPrice;
-        // TODO -> need market also?
+        address market;
     }
 
     /// @inheritdoc ActionBase
@@ -42,8 +45,10 @@ contract AaveV3PriceRangeCheck is ActionBase, AaveV3Helper {
             _parseParamUint(inputData.minPrice, _paramMapping[2], _subData, _returnValues);
         uint256 maxPrice =
             _parseParamUint(inputData.maxPrice, _paramMapping[3], _subData, _returnValues);
+        address market =
+            _parseParamAddr(inputData.market, _paramMapping[4], _subData, _returnValues);
 
-        uint256 currPrice = _getPrice(baseToken, quoteToken);
+        uint256 currPrice = _getPrice(market, baseToken, quoteToken);
 
         if (currPrice < minPrice || currPrice > maxPrice) {
             revert PriceOutOfRange(currPrice, minPrice, maxPrice);
@@ -67,11 +72,16 @@ contract AaveV3PriceRangeCheck is ActionBase, AaveV3Helper {
     }
 
     /// @dev Current price of the base token in quote token, scaled by 1e18.
-    function _getPrice(address _baseToken, address _quoteToken) internal view returns (uint256) {
+    function _getPrice(address _market, address _baseToken, address _quoteToken)
+        internal
+        view
+        returns (uint256)
+    {
         address[] memory tokens = new address[](2);
         tokens[0] = _baseToken;
         tokens[1] = _quoteToken;
-        uint256[] memory prices = IAaveV3Oracle(AAVE_ORACLE_V3).getAssetsPrices(tokens);
+        address oracle = IPoolAddressesProvider(_market).getPriceOracle();
+        uint256[] memory prices = IAaveV3Oracle(oracle).getAssetsPrices(tokens);
 
         return prices[0] * PRICE_SCALE / prices[1];
     }
