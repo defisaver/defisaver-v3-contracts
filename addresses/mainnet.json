@@ -1374,14 +1374,17 @@
     },
     {
         "name": "McdBoostComposite",
-        "address": "0x1ffa03e453D1a5883F961ebC211EAE844150d126",
+        "address": "0x9299628Cb28eb9bd0b732c81231c48Db0966Eab0",
         "id": "0x310b34c6",
         "path": "contracts/actions/mcd/McdBoostComposite.sol",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": ["0x592F4d59DB7841fF4317601b70Ce2786784E90ae"]
+        "history": [
+            "0x1ffa03e453D1a5883F961ebC211EAE844150d126",
+            "0x592F4d59DB7841fF4317601b70Ce2786784E90ae"
+        ]
     },
     {
         "name": "McdDsrDeposit",
@@ -1396,14 +1399,17 @@
     },
     {
         "name": "McdRepayComposite",
-        "address": "0xaEE415A3cc35C489e32EaF93732a78a39CfC71F4",
+        "address": "0x5EB17775c1BF439483D5eE87610980942Ebe3ebE",
         "id": "0xb732e076",
         "path": "contracts/actions/mcd/McdRepayComposite.sol",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": ["0xf85573e483786de9aad70DfEA869345C313019D9"]
+        "history": [
+            "0xaEE415A3cc35C489e32EaF93732a78a39CfC71F4",
+            "0xf85573e483786de9aad70DfEA869345C313019D9"
+        ]
     },
     {
         "name": "ReflexerSupply",
