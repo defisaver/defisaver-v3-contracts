@@ -7,6 +7,9 @@ import { SubStorage } from "../../../contracts/core/strategy/SubStorage.sol";
 import {
     IStrategyPartialExecutionStorage
 } from "../../../contracts/core/strategy/StrategyPartialExecutionStorage.sol";
+import {
+    IStrategyAmountStorage
+} from "../../../contracts/interfaces/core/IStrategyAmountStorage.sol";
 import { ISafe } from "../../../contracts/interfaces/protocols/safe/ISafe.sol";
 
 import { SubActionsBase } from "../../utils/SubActionsBase.sol";
@@ -88,14 +91,14 @@ contract TestToggleSub is SubActionsBase {
     function test_should_revert_when_toggling_sub_of_another_owner() public {
         SmartWallet otherWallet = new SmartWallet(alice);
 
-        // SubStorage::SenderNotSubOwnerError
+        // StrategyAmountStorage::NotAuthorized
         vm.expectRevert();
         _toggle(otherWallet, subId, false, false);
         assertTrue(subStorage.getSub(subId).isEnabled, "sub must stay untouched");
 
         _toggle(wallet, subId, false, false);
 
-        // SubStorage::SenderNotSubOwnerError
+        // StrategyAmountStorage::NotAuthorized
         vm.expectRevert();
         _toggle(otherWallet, subId, true, false);
         assertFalse(subStorage.getSub(subId).isEnabled, "sub must stay untouched");
@@ -106,12 +109,14 @@ contract TestToggleSub is SubActionsBase {
     ///      swallows the revert data here, so the exact errors can be matched.
     function test_should_revert_with_exact_errors_when_called_without_a_wallet() public {
         vm.expectRevert(
-            abi.encodeWithSelector(SubStorage.SenderNotSubOwnerError.selector, address(cut), subId)
+            abi.encodeWithSelector(
+                IStrategyAmountStorage.NotAuthorized.selector, subId, address(cut)
+            )
         );
         cut.executeActionDirect(toggleSubEncode(subId, false));
 
         // When the sub is in partial execution the partial execution storage rejects the call
-        // before SubStorage does.
+        // first. Its error has the same signature as the amount storage one.
         _startExecution(subId);
 
         vm.expectRevert(
@@ -122,8 +127,8 @@ contract TestToggleSub is SubActionsBase {
         cut.executeActionDirect(toggleSubEncode(subId, false));
     }
 
-    /// @dev onlySubOwner indexes strategiesSubs before comparing the owner, so an id past the end
-    ///      of the array panics with an out-of-bounds access instead of SenderNotSubOwnerError.
+    /// @dev The amount storage reads the sub before comparing the owner, so an id past the end
+    ///      of the array panics with an out-of-bounds access instead of NotAuthorized.
     function test_should_panic_on_non_existent_sub() public {
         uint256 nonExistentSubId = subStorage.getSubsCount();
 
@@ -196,6 +201,44 @@ contract TestToggleSub is SubActionsBase {
         _toggle(wallet, subId, false, false);
 
         assertTrue(subStorage.getSub(subId).isEnabled, "sub could not be disabled");
+    }
+
+    /*//////////////////////////////////////////////////////////////////////////
+                        TESTS - AMOUNT STATE INTERACTION
+    //////////////////////////////////////////////////////////////////////////*/
+    function test_should_clear_amount_state_on_toggle() public {
+        _startExecutionWithAmount(subId);
+        _toggle(wallet, subId, false, false);
+        _assertAmountCleared(subId);
+
+        _startExecutionWithAmount(subId);
+        _toggle(wallet, subId, true, false);
+        _assertAmountCleared(subId);
+    }
+
+    function test_should_clear_amount_state_only_for_the_toggled_sub() public {
+        uint256 secondSubId = _subscribe(wallet);
+        _startExecutionWithAmount(subId);
+        _startExecutionWithAmount(secondSubId);
+
+        _toggle(wallet, subId, false, false);
+
+        _assertAmountCleared(subId);
+        _assertAmountStored(secondSubId);
+    }
+
+    /// @dev The amount state can outlive the partial execution when endExecution is called on its own,
+    ///      so the action has to clear it even if there is no partial execution left to end.
+    function test_should_clear_leftover_amount_state_on_toggle() public {
+        _startExecutionWithAmount(subId);
+
+        prank(walletAddr);
+        partialExecutionStorage.endExecution(subId);
+        _assertAmountStored(subId);
+
+        _toggle(wallet, subId, false, false);
+
+        _assertAmountCleared(subId);
     }
 
     /*//////////////////////////////////////////////////////////////////////////

@@ -3959,6 +3959,457 @@ const createMorphoBlueFLRepayOnPriceL2Strategy = () => {
     return morphoBlueFLRepayOnPriceStrategy.encodeForDsProxyCall();
 };
 
+const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
+    const aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = new dfs.Strategy(
+        'AaveV3GenericTsiOptimizedBoostOnPriceL2Strategy',
+    );
+
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&collAsset', 'address');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&collAssetId', 'uint16');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&debtAsset', 'address');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&debtAssetId', 'uint16');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&marketAddr', 'address');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&user', 'address');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&ratioState', 'uint8');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&minimumRatio', 'uint256');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&maxPrice', 'uint256');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+
+    const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addTrigger(trigger);
+
+    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+        '&marketAddr', // from subData
+        '&user', // EOA/SW addr from subData
+    );
+
+    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
+        '&debtAsset', // src token in sell action
+        '%currentAmount', // same amount as in borrow action
+        '&targetAmount',
+        '%subId',
+    );
+
+    const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+        '&debtAsset', // src token in sell action
+        '&collAsset', // dest token in sell action
+        '&minPrice', // scaled by 1e18
+        '&maxPrice', // scaled by 1e18
+        '&marketAddr', // from subData
+    );
+
+    const borrowAction = new dfs.actions.aaveV3.AaveV3BorrowAction(
+        '%useDefaultMarket', // hardcoded to false
+        '&marketAddr', // from subData
+        '%amount', // amount to borrow, must stay variable, sent from backend
+        '&proxy',
+        '%rateMode', // hardcode to VARIABLE = 2
+        '&debtAssetId',
+        '%useOnBehalf', // hardcoded to true
+        '&user', // EOA/SW addr hardcoded from subData
+    );
+    const sellAction = new dfs.actions.basic.SellAction(
+        formatExchangeObj(
+            '&debtAsset',
+            '&collAsset',
+            '$4', // output of borrow action
+            '%exchangeWrapper', // sent by backend
+        ),
+        '&proxy',
+        '&proxy',
+    );
+    const feeTakingAction = new dfs.actions.basic.GasFeeActionL2(
+        '%gasStart', // sent by backend
+        '&collAsset',
+        '$5', // output of sell action
+        '%dfsFeeDivider', // defaults at 0.05%
+        '%l1GasCostInEth', // send custom amount for Optimism
+    );
+    const supplyAction = new dfs.actions.aaveV3.AaveV3SupplyAction(
+        '%useDefaultMarket', // hardcoded to false
+        '&marketAddr', // from subData
+        '$6', // output of gas fee taker action
+        '&proxy',
+        '&collAsset',
+        '&collAssetId',
+        '%enableAsColl', // hardcode to true
+        '%useOnBehalf', // hardcoded to true
+        '&user', // EOA/SW addr hardcoded from subData
+    );
+
+    const ratioCheckAction = new dfs.actions.checkers.AaveV3TsiOptimizedRatioCheckAction(
+        '&ratioState',
+        '&minimumRatio',
+        '&marketAddr',
+        '&user',
+    );
+
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(storeRatioAction);
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(amountChecker);
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(priceRangeChecker);
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(borrowAction);
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(sellAction);
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(feeTakingAction);
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(supplyAction);
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(ratioCheckAction);
+    return aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.encodeForDsProxyCall();
+};
+
+const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
+    const aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = new dfs.Strategy(
+        'AaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy',
+    );
+
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&collAsset', 'address');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&collAssetId', 'uint16');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&debtAsset', 'address');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&debtAssetId', 'uint16');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&marketAddr', 'address');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&user', 'address');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&ratioState', 'uint8');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&minimumRatio', 'uint256');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&maxPrice', 'uint256');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+
+    const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addTrigger(trigger);
+
+    const flAction = new dfs.actions.flashloan.FLAction(
+        new dfs.actions.flashloan.BalancerFlashLoanAction(
+            ['%debtAsset'], // sent by backend
+            ['%flAmount'], // sent by backend
+            '%nullAddress',
+            [],
+        ),
+    );
+
+    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+        '&marketAddr', // from subData
+        '&user', // EOA/SW addr from subData
+    );
+
+    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
+        '&debtAsset', // src token in sell action
+        '%currentAmount', // same amount as in borrow action
+        '&targetAmount',
+        '%subId',
+    );
+
+    const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+        '&debtAsset', // src token in sell action
+        '&collAsset', // dest token in sell action
+        '&minPrice', // scaled by 1e18
+        '&maxPrice', // scaled by 1e18
+        '&marketAddr', // from subData
+    );
+
+    const sellAction = new dfs.actions.basic.SellAction(
+        formatExchangeObj(
+            '&debtAsset',
+            '&collAsset',
+            '%flAmount', // sent by backend
+            '%exchangeWrapper', // sent by backend
+        ),
+        '&proxy',
+        '&proxy',
+    );
+    const feeTakingAction = new dfs.actions.basic.GasFeeActionL2(
+        '%gasStart', // sent by backend
+        '&collAsset',
+        '$5', // output of sell action
+        '%dfsFeeDivider', // defaults at 0.05%
+        '%l1GasCostInEth', // send custom amount for Optimism
+    );
+    const supplyAction = new dfs.actions.aaveV3.AaveV3SupplyAction(
+        '%useDefaultMarket', // hardcoded to false
+        '&marketAddr', // from subData
+        '$6', // output of gas fee taker action
+        '&proxy',
+        '&collAsset',
+        '&collAssetId',
+        '%enableAsColl', // hardcode to true
+        '%useOnBehalf', // hardcoded to true
+        '&user', // EOA/SW addr hardcoded from subData
+    );
+    const borrowAction = new dfs.actions.aaveV3.AaveV3BorrowAction(
+        '%useDefaultMarket', // hardcoded to false
+        '&marketAddr', // from subData
+        '$1',
+        '%flAddress', // fl address, sent by backend
+        '%rateMode', // hardcode to VARIABLE = 2
+        '&debtAssetId',
+        '%useOnBehalf', // hardcoded to true
+        '&user', // EOA/SW addr hardcoded from subData
+    );
+
+    const ratioCheckAction = new dfs.actions.checkers.AaveV3TsiOptimizedRatioCheckAction(
+        '&ratioState',
+        '&minimumRatio',
+        '&marketAddr',
+        '&user',
+    );
+
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(flAction);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(storeRatioAction);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(amountChecker);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(priceRangeChecker);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(sellAction);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(feeTakingAction);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(supplyAction);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(borrowAction);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(ratioCheckAction);
+    return aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.encodeForDsProxyCall();
+};
+
+const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
+    const aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = new dfs.Strategy(
+        'AaveV3GenericTsiOptimizedRepayOnPriceL2Strategy',
+    );
+
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&collAsset', 'address');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&collAssetId', 'uint16');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&debtAsset', 'address');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&debtAssetId', 'uint16');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&marketAddr', 'address');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&user', 'address');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&ratioState', 'uint8');
+    // TODO -> we can even omit this field, left for compatibility
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minimumRatio', 'uint256');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&maxPrice', 'uint256');
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+
+    const aaveV3Trigger = new dfs.triggers.AaveV3QuotePriceTrigger(
+        nullAddress,
+        nullAddress,
+        '0',
+        '0',
+    );
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addTrigger(aaveV3Trigger);
+
+    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+        '&marketAddr', // from subData
+        '&user', // EOA/SW addr from subData
+    );
+
+    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
+        '&collAsset', // src token in sell action
+        '%currentAmount', // same amount as in pullToken
+        '&targetAmount',
+        '%subId',
+    );
+
+    const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+        '&collAsset', // src token in sell action
+        '&debtAsset', // dest token in sell action
+        '&minPrice', // scaled by 1e18
+        '&maxPrice', // scaled by 1e18
+        '&marketAddr', // from subData
+    );
+
+    const pullTokenAction = new dfs.actions.basic.PullTokenAction(
+        '%aCollTokenAddr', // aToken for collateral
+        '&user', // hardcoded from subData
+        '%amount', // must stay variable
+    );
+    const withdrawAction = new dfs.actions.aaveV3.AaveV3WithdrawAction(
+        '%useDefaultMarket', // hardcoded to false
+        '&marketAddr', // from subData
+        '$4', // output of pullTokenAction
+        '&proxy', // hardcoded
+        '&collAssetId',
+    );
+
+    const sellAction = new dfs.actions.basic.SellAction(
+        formatExchangeObj(
+            '&collAsset',
+            '&debtAsset',
+            '$5', //  hardcoded piped from withdraw
+            '%exchangeWrapper', // can pick exchange wrapper
+        ),
+        '&proxy', // hardcoded
+        '&proxy', // hardcoded
+    );
+
+    const feeTakingAction = new dfs.actions.basic.GasFeeActionL2(
+        '%gasStart', // must stay variable backend sets gasCost
+        '&debtAsset',
+        '$6', // hardcoded output from sell action
+        '%dfsFeeDivider', // defaults at 0.05%
+        '%l1GasCostInEth', // send custom amount for Optimism
+    );
+
+    const paybackAction = new dfs.actions.aaveV3.AaveV3PaybackAction(
+        '%useDefaultMarket', // hardcoded to false
+        '&marketAddr', // from subData
+        '$7', // amount hardcoded piped from fee taking
+        '&proxy', // proxy hardcoded
+        '%rateMode', // variable type of debt
+        '&debtAsset',
+        '&debtAssetId',
+        '%useOnBehalf', // hardcoded true
+        '&user', // EOA/SW addr hardcoded from subData
+    );
+
+    const sendTokenAndUnwrapAction = new dfs.actions.basic.SendTokenAndUnwrapAction(
+        '&debtAsset', // from subData
+        '&eoa', // send to EOA
+        '%maxUint', // send all extra debt asset to EOA, if any
+    );
+
+    const checkerAction = new dfs.actions.checkers.AaveV3TsiOptimizedRatioCheckAction(
+        '&ratioState',
+        '&minimumRatio',
+        '&marketAddr',
+        '&user',
+    );
+
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(storeRatioAction);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(amountChecker);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(priceRangeChecker);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(pullTokenAction);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(withdrawAction);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(sellAction);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(feeTakingAction);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(paybackAction);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(sendTokenAndUnwrapAction);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(checkerAction);
+
+    return aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.encodeForDsProxyCall();
+};
+
+const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
+    const aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = new dfs.Strategy(
+        'AaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy',
+    );
+
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&collAsset', 'address');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&collAssetId', 'uint16');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&debtAsset', 'address');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&debtAssetId', 'uint16');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&marketAddr', 'address');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&user', 'address');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&ratioState', 'uint8');
+    // TODO -> we can even omit this field, left for compatibility
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minimumRatio', 'uint256');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&maxPrice', 'uint256');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&tsi', 'uint256'); // only used by backend
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&slippage', 'uint256'); // only used by backend
+
+    const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addTrigger(trigger);
+
+    const flAction = new dfs.actions.flashloan.FLAction(
+        new dfs.actions.flashloan.BalancerFlashLoanAction(
+            ['%collAsset'], // sent by backend
+            ['%flAmount'], // sent by backend
+            nullAddress,
+            [],
+        ),
+    );
+
+    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+        '&marketAddr', // from subData
+        '&user', // EOA/SW addr from subData
+    );
+
+    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
+        '&collAsset', // src token in sell action
+        '%currentAmount', // same amount as in pullToken
+        '&targetAmount',
+        '%subId',
+    );
+
+    const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+        '&collAsset', // src token in sell action
+        '&debtAsset', // dest token in sell action
+        '&minPrice', // scaled by 1e18
+        '&maxPrice', // scaled by 1e18
+        '&marketAddr', // from subData
+    );
+
+    const sellAction = new dfs.actions.basic.SellAction(
+        formatExchangeObj(
+            '&collAsset',
+            '&debtAsset',
+            '0', //  can't hard code because of fee
+            '%exchangeWrapper', // can pick exchange wrapper
+        ),
+        '&proxy', // hardcoded
+        '&proxy', // hardcoded
+    );
+
+    const feeTakingAction = new dfs.actions.basic.GasFeeActionL2(
+        '%gasStart', // must stay variable backend sets gasCost
+        '&debtAsset',
+        '$5', // hardcoded output from sell action
+        '%dfsFeeDivider', // defaults at 0.05%
+        '%l1GasCostInEth', // send custom amount for Optimism
+    );
+
+    const paybackAction = new dfs.actions.aaveV3.AaveV3PaybackAction(
+        '%useDefaultMarket', // hardcoded to false
+        '&marketAddr', // from subData
+        '$6', // amount hardcoded output from fee taking
+        '&proxy', // proxy hardcoded
+        '%rateMode', // variable type of debt
+        '&debtAsset',
+        '&debtAssetId',
+        '%useOnBehalf', // hardcoded true
+        '&user', // EOA/SW addr hardcoded from subData
+    );
+
+    const pullTokenAction = new dfs.actions.basic.PullTokenAction(
+        '%aCollTokenAddr', // aToken for collateral
+        '&user', // hardcoded from subData
+        '$1', // output of FL action
+    );
+    const withdrawAction = new dfs.actions.aaveV3.AaveV3WithdrawAction(
+        '%useDefaultMarket', // hardcoded to false
+        '&marketAddr',
+        '$8', // repay fl amount
+        '%flAddr', // flAddr not hardcoded (tx will fail if not returned to correct addr)
+        '&collAssetId',
+    );
+
+    const sendTokenAndUnwrapAction = new dfs.actions.basic.SendTokenAndUnwrapAction(
+        '&debtAsset', // from subData
+        '&eoa', // send to EOA
+        '%maxUint', // send all extra debt asset to EOA, if any
+    );
+
+    const checkerAction = new dfs.actions.checkers.AaveV3TsiOptimizedRatioCheckAction(
+        '&ratioState',
+        '&minimumRatio',
+        '&marketAddr',
+        '&user',
+    );
+
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(flAction);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(storeRatioAction);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(amountChecker);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(priceRangeChecker);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(sellAction);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(feeTakingAction);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(paybackAction);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(pullTokenAction);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(withdrawAction);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(sendTokenAndUnwrapAction);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(checkerAction);
+
+    return aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.encodeForDsProxyCall();
+};
+
 module.exports = {
     createAaveV3RepayL2Strategy,
     createAaveFLV3RepayL2Strategy,
@@ -4019,4 +4470,8 @@ module.exports = {
     createMorphoBlueFLCloseToDebtL2Strategy,
     createMorphoBlueRepayOnPriceL2Strategy,
     createMorphoBlueFLRepayOnPriceL2Strategy,
+    createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy,
+    createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy,
+    createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy,
+    createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy,
 };

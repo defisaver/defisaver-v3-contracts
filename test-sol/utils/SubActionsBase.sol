@@ -4,6 +4,7 @@ pragma solidity =0.8.24;
 
 import { CreateSub } from "../../contracts/actions/utils/CreateSub.sol";
 import { SubStorage } from "../../contracts/core/strategy/SubStorage.sol";
+import { StrategyAmountStorage } from "../../contracts/core/strategy/StrategyAmountStorage.sol";
 import {
     StrategyPartialExecutionStorage
 } from "../../contracts/core/strategy/StrategyPartialExecutionStorage.sol";
@@ -27,19 +28,27 @@ contract SubActionsBase is ActionsUtils, RegistryUtils, BaseTest {
     /// @dev Strategy ID recorded by _startExecution, the suites never read it back.
     uint256 internal constant STRATEGY_ID = 1;
 
+    /// @dev Amount state recorded by _startExecutionWithAmount. The chunk is below the target, so the state is kept.
+    address internal constant AMOUNT_TOKEN = address(0x1001);
+    uint256 internal constant AMOUNT_CHUNK = 30e18;
+    uint256 internal constant AMOUNT_TARGET = 100e18;
+
     SubStorage internal subStorage;
     CreateSub internal createSub;
     StrategyPartialExecutionStorage internal partialExecutionStorage;
+    StrategyAmountStorage internal amountStorage;
     address internal strategyExecutor;
 
-    /// @dev Deploys the sub plumbing and registers the partial execution storage, which both actions read from the
-    ///      registry. Call from the suite's setUp after forking.
+    /// @dev Deploys the sub plumbing and registers the partial execution and amount storages, which both actions
+    ///      read from the registry. Call from the suite's setUp after forking.
     function _setUpSubActions() internal {
         subStorage = SubStorage(SUB_STORAGE_ADDR);
         createSub = new CreateSub();
 
         partialExecutionStorage = new StrategyPartialExecutionStorage();
         redeploy("StrategyPartialExecutionStorage", address(partialExecutionStorage));
+        amountStorage = new StrategyAmountStorage();
+        redeploy("StrategyAmountStorage", address(amountStorage));
 
         strategyExecutor = IDFSRegistry(REGISTRY_ADDR).getAddr(DFSIds.STRATEGY_EXECUTOR);
         assertTrue(strategyExecutor != address(0));
@@ -85,5 +94,34 @@ contract SubActionsBase is ActionsUtils, RegistryUtils, BaseTest {
 
         prank(address(subStorage.getSub(_subId).walletAddr));
         partialExecutionStorage.startExecution(_subId, STRATEGY_ID);
+    }
+
+    /// @dev Same as _startExecution, for flows which also track the executed amount.
+    function _startExecutionWithAmount(uint256 _subId) internal {
+        _startExecution(_subId);
+
+        prank(address(subStorage.getSub(_subId).walletAddr));
+        amountStorage.setAmountState(_subId, AMOUNT_TOKEN, AMOUNT_CHUNK, AMOUNT_TARGET);
+
+        _assertAmountStored(_subId);
+    }
+
+    function _assertAmountStored(uint256 _subId) internal view {
+        assertEq(
+            amountStorage.getAmountState(_subId).executedAmount,
+            AMOUNT_CHUNK,
+            "amount state must be kept"
+        );
+    }
+
+    function _assertAmountCleared(uint256 _subId) internal view {
+        assertEq(
+            amountStorage.getAmountState(_subId).wallet, address(0), "amount state must be cleared"
+        );
+        assertEq(
+            amountStorage.getAmountState(_subId).executedAmount,
+            0,
+            "executed amount must be cleared"
+        );
     }
 }

@@ -5,6 +5,7 @@ pragma solidity =0.8.24;
 import {
     IStrategyPartialExecutionStorage
 } from "../../interfaces/core/IStrategyPartialExecutionStorage.sol";
+import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
 import { ActionBase } from "../ActionBase.sol";
 import { SubStorage } from "../../core/strategy/SubStorage.sol";
 import { Permission } from "../../auth/Permission.sol";
@@ -12,7 +13,7 @@ import { DFSIds } from "../../utils/DFSIds.sol";
 
 /// @title ToggleSub - Sets the state of the sub to active or deactivated.
 /// @notice User can only disable/enable his own subscriptions.
-/// @dev Clears the partial execution storage for the subscription.
+/// @dev Clears the partial execution storage and the amount storage for the subscription.
 contract ToggleSub is ActionBase, Permission {
     /// @param subId ID of the subscription to toggle
     /// @param active Whether to activate or deactivate the subscription
@@ -53,6 +54,10 @@ contract ToggleSub is ActionBase, Permission {
             registry.getAddr(DFSIds.STRATEGY_PARTIAL_EXECUTION_STORAGE)
         );
         partialExecutionStorage.endExecution(_inputData.subId);
+
+        IStrategyAmountStorage amountStorage =
+            IStrategyAmountStorage(registry.getAddr(DFSIds.STRATEGY_AMOUNT_STORAGE));
+        amountStorage.clearAmountState(_inputData.subId);
 
         if (_inputData.active) {
             /// @notice This gives wallet permission to our auth contract to be able to execute the strategy.
