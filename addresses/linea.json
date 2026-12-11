@@ -233,6 +233,7 @@
         "deprecated": true,
         "address": "0xd9b23d81418f5b86b52b3d381512c37701868a22",
         "id": "0x79d17c0f",
+        "path": "deprecated/contracts/exchangeV3/offchainWrappersV3/OdosWrapper.sol",
         "version": "1.0.0",
         "inRegistry": false,
         "changeTime": 0,
@@ -549,21 +550,11 @@
     },
     {
         "name": "AaveV3ViewSmall",
-        "address": "0xc9D6EfA6e08B66a5Cdc516Bcd5807c2fa69E0f2A",
+        "address": "0xcF91546046F16B3c38b890CC508E280BEffa66b9",
         "id": "0xbac9c32d",
         "path": "contracts/views/AaveV3ViewSmall.sol",
         "version": "1.0.0",
         "inRegistry": false,
-        "changeTime": 0,
-        "registryIds": [],
-        "history": []
-    },
-    {
-        "name": "TxSaverExecutor",
-        "address": "0xa4673229241Fb5fAaCFd849375DCb8fc8d07e826",
-        "id": "0x91bfbd87",
-        "version": "1.0.0",
-        "inRegistry": true,
         "changeTime": 0,
         "registryIds": [],
         "history": []

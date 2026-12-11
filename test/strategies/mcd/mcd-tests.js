@@ -25,7 +25,6 @@ const {
     ETH_ADDR,
     takeSnapshot,
     revertToSnapshot,
-    Float2BN,
     setNewExchangeWrapper,
 } = require('../../utils/utils');
 
@@ -37,7 +36,7 @@ const {
     subToStrategy,
 } = require('../utils/utils-strategies');
 
-const { getRatio } = require('../../utils/mcd');
+const { getRatio, withMcdDebtHeadroom, formatMcdCompositeExchange } = require('../../utils/mcd');
 
 const {
     createYearnRepayStrategy,
@@ -65,303 +64,104 @@ const {
 
 const { openVault, yearnSupply } = require('../../utils/actions');
 
-const { RATIO_STATE_OVER } = require('../utils/triggers');
+const { RATIO_STATE_OVER, RATIO_STATE_UNDER } = require('../utils/triggers');
 
-const mcdBoostStrategyTest = async (numTests) => {
-    describe('Mcd-Boost-Strategy', function () {
+const mcdCompositeStrategyTest = (boost, numTests) => {
+    const actionName = boost ? 'McdBoostComposite' : 'McdRepayComposite';
+    const { parseUnits, formatUnits } = hre.ethers.utils;
+    const executeStrategy = boost
+        ? [callMcdBoostCompositeStrategy, callMcdFLBoostCompositeStrategy]
+        : [callMcdRepayCompositeStrategy, callMcdFLRepayCompositeStrategy];
+
+    describe(`${actionName} strategies`, function () {
         this.timeout(320000);
 
-        const SUPPLY_AMOUNT_IN_USD = '100000';
-        const GENERATE_AMOUNT = fetchAmountinUSDPrice('DAI', '41000');
-        const BOOST_AMOUNT = fetchAmountinUSDPrice('DAI', '10000');
-
-        let senderAcc;
+        let suiteSnapshot;
+        let snapshot;
         let proxy;
-        let botAcc;
+        let bot;
         let strategyExecutor;
-        let subId;
-        let strategySub;
-        let vaultId;
-        let mcdView;
+        let composite;
         let flActionAddr;
 
         before(async () => {
-            senderAcc = (await hre.ethers.getSigners())[0];
-            botAcc = (await hre.ethers.getSigners())[1];
+            suiteSnapshot = await takeSnapshot();
+            const [sender, botSigner] = await hre.ethers.getSigners();
+            bot = botSigner;
 
-            flActionAddr = (await redeploy('FLAction')).address;
-            strategyExecutor = await redeployCore();
-            mcdView = await redeploy('McdView');
-            await redeploy('MockExchangeWrapper').then(({ address }) =>
-                setNewExchangeWrapper(senderAcc, address),
+            composite = await redeploy(actionName);
+            strategyExecutor = await hre.ethers.getContractAt(
+                'StrategyExecutor',
+                await getAddrFromRegistry('StrategyExecutorID'),
             );
-            await redeploy('McdBoostComposite');
-            await redeploy('DFSSell');
-
-            await addBotCaller(botAcc.address);
-
-            proxy = await getProxy(senderAcc.address, hre.config.isWalletSafe);
-        });
-
-        const ilkSubset = ilks
-            .reduce((acc, curr) => {
-                if (
-                    [
-                        'ETH',
-                        // 'WBTC',
-                        // 'wstETH',
-                    ].includes(curr.asset)
-                )
-                    acc.push(curr);
-                return acc;
-            }, [])
-            .sort((a, b) => (a.ilkLabel < b.ilkLabel ? -1 : 1))
-            .slice(0, numTests);
-
-        ilkSubset.forEach((ilkData) => {
-            const joinAddr = ilkData.join;
-            let tokenData = getAssetInfo(ilkData.asset);
-
-            if (tokenData.symbol === 'ETH') {
-                tokenData = getAssetInfo('WETH');
-            }
-
-            const boostAmount = Float2BN(BOOST_AMOUNT);
-            const openSupplyAmount = fetchAmountinUSDPrice(tokenData.symbol, SUPPLY_AMOUNT_IN_USD);
-            expect(openSupplyAmount).to.not.be.eq(0, `cant fetch price for ${tokenData.symbol}`);
-
-            let snapshotId;
-            it('... should subscribe to the Maker boost bundle', async () => {
-                vaultId = await openVault(
-                    proxy,
-                    ilkData.ilkLabel,
-                    openSupplyAmount,
-                    GENERATE_AMOUNT,
-                );
-
-                console.log('VaultId: ', vaultId);
-
-                const ratioOver = 220;
-                const targetRatioBoost = 200;
-
-                strategySub = automationSdk.strategySubService.makerEncode.leverageManagement(
-                    vaultId,
-                    ratioOver,
-                    targetRatioBoost,
-                    automationSdk.enums.RatioState.OVER,
-                    true,
-                    DAI_ADDR,
-                );
-                subId = await subToStrategy(proxy, strategySub);
-
-                snapshotId = await takeSnapshot();
-            });
-
-            it(`... should trigger a maker boost composite strategy ${ilkData.ilkLabel}`, async () => {
-                await revertToSnapshot(snapshotId);
-                snapshotId = await takeSnapshot();
-
-                const ratioBefore = await getRatio(mcdView, vaultId);
-
-                await callMcdBoostCompositeStrategy(
-                    botAcc,
-                    strategyExecutor,
-                    0,
-                    subId,
-                    strategySub,
-                    joinAddr,
-                    tokenData,
-                    boostAmount,
-                );
-
-                const ratioAfter = await getRatio(mcdView, vaultId);
-
-                console.log(
-                    `Ratio before ${ratioBefore.toString()} -> Ratio after: ${ratioAfter.toString()}`,
-                );
-
-                expect(ratioBefore).to.be.gt(ratioAfter);
-            });
-
-            it(`... should trigger a maker fl boost composite strategy ${ilkData.ilkLabel}`, async () => {
-                await revertToSnapshot(snapshotId);
-                snapshotId = await takeSnapshot();
-
-                const ratioBefore = await getRatio(mcdView, vaultId);
-
-                await callMcdFLBoostCompositeStrategy(
-                    botAcc,
-                    strategyExecutor,
-                    1,
-                    subId,
-                    strategySub,
-                    joinAddr,
-                    tokenData,
-                    boostAmount,
-                    flActionAddr,
-                );
-
-                const ratioAfter = await getRatio(mcdView, vaultId);
-
-                console.log(
-                    `Ratio before ${ratioBefore.toString()} -> Ratio after: ${ratioAfter.toString()}`,
-                );
-
-                expect(ratioBefore).to.be.gt(ratioAfter);
-            });
-        });
-    });
-};
-
-const mcdRepayStrategyTest = async (numTests) => {
-    describe('Mcd-Repay-Strategy', function () {
-        this.timeout(1200000);
-
-        const SUPPLY_AMOUNT_USD = '100000';
-        const GENERATE_AMOUNT = fetchAmountinUSDPrice('DAI', '50000');
-        const REPAY_AMOUNT_USD = '5000';
-
-        let senderAcc;
-        let proxy;
-        let botAcc;
-        let strategyExecutor;
-        let subId;
-        let vaultId;
-        let mcdView;
-        let mcdRatioTriggerAddr;
-        let strategySub;
-        let flActionAddr;
-
-        before(async () => {
-            senderAcc = (await hre.ethers.getSigners())[0];
-            botAcc = (await hre.ethers.getSigners())[1];
-
-            strategyExecutor = await redeployCore();
-            mcdRatioTriggerAddr = (await redeploy('McdRatioTrigger')).address;
-            await redeploy('FLAction');
             flActionAddr = await getAddrFromRegistry('FLAction');
-            mcdView = await redeploy('McdView');
-            await redeploy('MockExchangeWrapper').then(({ address }) =>
-                setNewExchangeWrapper(senderAcc, address),
-            );
-            await redeploy('McdRepayComposite');
-
-            await addBotCaller(botAcc.address);
-            await setMCDPriceVerifier(mcdRatioTriggerAddr);
-
-            proxy = await getProxy(senderAcc.address, hre.config.isWalletSafe);
+            await addBotCaller(bot.address);
+            proxy = await getProxy(sender.address, hre.config.isWalletSafe);
         });
 
-        const ilkSubset = ilks
-            .reduce((acc, curr) => {
-                if (
-                    [
-                        'ETH',
-                        // 'WBTC',
-                        // 'wstETH',
-                    ].includes(curr.asset)
-                )
-                    acc.push(curr);
-                return acc;
-            }, [])
-            .sort((a, b) => (a.ilkLabel < b.ilkLabel ? -1 : 1))
-            .slice(0, numTests);
+        after(async () => {
+            if (suiteSnapshot) await revertToSnapshot(suiteSnapshot);
+        });
 
-        ilkSubset.forEach((ilkData) => {
-            const joinAddr = ilkData.join;
-            let tokenData = getAssetInfo(ilkData.asset);
+        beforeEach(async () => {
+            snapshot = await takeSnapshot();
+        });
 
-            if (tokenData.symbol === 'ETH') {
-                tokenData = getAssetInfo('WETH');
-            }
+        afterEach(async () => {
+            await revertToSnapshot(snapshot);
+        });
 
-            const repayAmount = Float2BN(
-                fetchAmountinUSDPrice(tokenData.symbol, REPAY_AMOUNT_USD),
-                tokenData.decimals,
-            );
-            const openSupplyAmount = fetchAmountinUSDPrice(tokenData.symbol, SUPPLY_AMOUNT_USD);
-            let snapshotId;
-            it('... should subscribe to the Maker repay bundle', async () => {
-                vaultId = await openVault(
-                    proxy,
-                    ilkData.ilkLabel,
-                    openSupplyAmount,
-                    GENERATE_AMOUNT,
-                );
+        const collateralIlks = ilks.filter(({ asset }) => asset === 'ETH').slice(0, numTests);
+        collateralIlks.forEach((ilk) => {
+            executeStrategy.forEach((execute, strategyIndex) => {
+                const flashLoan = strategyIndex === 1;
+                it(`should ${boost ? 'boost' : 'repay'} ${ilk.ilkLabel} with ${flashLoan ? 'a' : 'no'} flash loan`, async () => {
+                    const token = getAssetInfo('WETH');
+                    const price = await composite.getPrice(ilk.ilkBytes);
+                    const collateral = parseUnits('150000', 45).div(price);
+                    const amount = parseUnits(boost ? '10000' : '1');
+                    const vaultId = await withMcdDebtHeadroom(ilk.ilkBytes, () =>
+                        openVault(proxy, ilk.ilkLabel, formatUnits(collateral), '50000'),
+                    );
+                    expect(vaultId).to.not.eq(-1);
+                    const ratioBefore = await composite.getRatio(vaultId, 0);
+                    const strategySub =
+                        automationSdk.strategySubService.makerEncode.leverageManagement(
+                            vaultId,
+                            boost ? 280 : 320,
+                            0,
+                            boost ? RATIO_STATE_OVER : RATIO_STATE_UNDER,
+                            boost,
+                            DAI_ADDR,
+                        );
+                    const subId = await subToStrategy(proxy, strategySub);
+                    const order = formatMcdCompositeExchange(token, amount, boost);
+                    const run = () =>
+                        execute(
+                            bot,
+                            strategyExecutor,
+                            strategyIndex,
+                            subId,
+                            strategySub,
+                            ilk.join,
+                            order,
+                            flActionAddr,
+                        );
 
-                console.log('Vault id: ', vaultId);
+                    if (boost) await withMcdDebtHeadroom(ilk.ilkBytes, run);
+                    else await run();
 
-                const ratioUnder = 260;
-                const targetRatioRepay = 290;
-
-                strategySub = automationSdk.strategySubService.makerEncode.leverageManagement(
-                    vaultId,
-                    ratioUnder,
-                    targetRatioRepay,
-                    automationSdk.enums.RatioState.UNDER,
-                    false,
-                    DAI_ADDR,
-                );
-                subId = await subToStrategy(proxy, strategySub);
-
-                snapshotId = await takeSnapshot();
-            });
-
-            it(`... should trigger a maker composite repay strategy ${ilkData.ilkLabel}`, async () => {
-                await revertToSnapshot(snapshotId);
-                snapshotId = await takeSnapshot();
-
-                const ratioBefore = await getRatio(mcdView, vaultId);
-
-                console.log(ratioBefore.toString());
-
-                await callMcdRepayCompositeStrategy(
-                    botAcc,
-                    strategyExecutor,
-                    0,
-                    subId,
-                    strategySub,
-                    joinAddr,
-                    tokenData,
-                    repayAmount,
-                );
-
-                const ratioAfter = await getRatio(mcdView, vaultId);
-
-                console.log(
-                    `Ratio before ${ratioBefore.toString()} -> Ratio after: ${ratioAfter.toString()}`,
-                );
-
-                expect(ratioAfter).to.be.gt(ratioBefore);
-            });
-
-            it(`... should trigger a maker fl composite repay strategy ${ilkData.ilkLabel}`, async () => {
-                await revertToSnapshot(snapshotId);
-                const ratioBefore = await getRatio(mcdView, vaultId);
-
-                await callMcdFLRepayCompositeStrategy(
-                    botAcc,
-                    strategyExecutor,
-                    1,
-                    subId,
-                    strategySub,
-                    joinAddr,
-                    tokenData,
-                    repayAmount,
-                    flActionAddr,
-                );
-
-                const ratioAfter = await getRatio(mcdView, vaultId);
-
-                console.log(
-                    `Ratio before ${ratioBefore.toString()} -> Ratio after: ${ratioAfter.toString()}`,
-                );
-
-                expect(ratioAfter).to.be.gt(ratioBefore);
+                    const ratioAfter = await composite.getRatio(vaultId, 0);
+                    if (boost) expect(ratioAfter).to.lt(ratioBefore);
+                    else expect(ratioAfter).to.gt(ratioBefore);
+                });
             });
         });
     });
 };
+
+const mcdBoostStrategyTest = (numTests) => mcdCompositeStrategyTest(true, numTests);
+const mcdRepayStrategyTest = (numTests) => mcdCompositeStrategyTest(false, numTests);
 
 const mcdRepayFromYearnStrategyTest = async () => {
     describe('Mcd-Repay-Yearn-Strategy', function () {

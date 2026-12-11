@@ -1,5 +1,14 @@
 const axios = require('axios');
 const hre = require('hardhat');
+const {
+    addrs,
+    DAI_ADDR,
+    WETH_ADDRESS,
+    formatExchangeObj,
+    impersonateAccount,
+    setNativeBalance,
+    stopImpersonatingAccount,
+} = require('./utils');
 
 const makerVersion = '1.9.9';
 
@@ -8,6 +17,72 @@ const GET_CDPS_ADDR = '0x36a724Bd100c39f0Ea4D3A20F7097eE01A8Ff573';
 const CDP_REGISTRY = '0xBe0274664Ca7A68d6b5dF826FB3CcB7c620bADF3';
 const CROPPER_ADDR = '0x8377CD01a5834a6EaD3b7efb482f678f2092b77e';
 const LDO_ADDR = '0x5A98FcBEA516Cf06857215779Fd812CA3beF1B32';
+const VAT_ADDR = '0x35D1b3F3D7966A1DFe207aa4514C12a259A0492B';
+const MAKER_PAUSE_PROXY = '0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB';
+
+// Keep the real Vat and its safety checks, changing only the ceilings on the test fork.
+const withMcdDebtHeadroom = async (ilk, callback) => {
+    const vat = await hre.ethers.getContractAt(
+        [
+            'function ilks(bytes32) view returns (uint256, uint256, uint256, uint256 line, uint256)',
+            'function Line() view returns (uint256)',
+            'function file(bytes32,bytes32,uint256)',
+            'function file(bytes32,uint256)',
+        ],
+        VAT_ADDR,
+        hre.ethers.provider.getSigner(MAKER_PAUSE_PROXY),
+    );
+    const { line } = await vat.ilks(ilk);
+    const globalLine = await vat.Line();
+    const ilkKey = hre.ethers.utils.formatBytes32String('line');
+    const globalKey = hre.ethers.utils.formatBytes32String('Line');
+    const { MaxUint256 } = hre.ethers.constants;
+
+    await setNativeBalance(MAKER_PAUSE_PROXY, hre.ethers.utils.parseEther('1'));
+    await impersonateAccount(MAKER_PAUSE_PROXY);
+    try {
+        await (await vat['file(bytes32,bytes32,uint256)'](ilk, ilkKey, MaxUint256)).wait();
+        await (await vat['file(bytes32,uint256)'](globalKey, MaxUint256)).wait();
+        return await callback();
+    } finally {
+        try {
+            await (await vat['file(bytes32,bytes32,uint256)'](ilk, ilkKey, line)).wait();
+            await (await vat['file(bytes32,uint256)'](globalKey, globalLine)).wait();
+        } finally {
+            await stopImpersonatingAccount(MAKER_PAUSE_PROXY);
+        }
+    }
+};
+
+const formatMcdCompositeExchange = (collateral, amount, boost) => {
+    const [src, dest] = boost ? [DAI_ADDR, collateral.address] : [collateral.address, DAI_ADDR];
+    const order = formatExchangeObj(
+        src,
+        dest,
+        amount,
+        addrs.mainnet.UNISWAP_V3_WRAPPER,
+        0,
+        500,
+        0,
+        400,
+    );
+
+    if (collateral.address !== WETH_ADDRESS) {
+        const collateralPoolFee = collateral.symbol === 'wstETH' ? 100 : 500;
+        order[8] = hre.ethers.utils.solidityPack(
+            ['address', 'uint24', 'address', 'uint24', 'address'],
+            [
+                src,
+                boost ? 500 : collateralPoolFee,
+                WETH_ADDRESS,
+                boost ? collateralPoolFee : 500,
+                dest,
+            ],
+        );
+    }
+
+    return order;
+};
 
 // TODO: fetch from sdk later
 const cropJoinIlks = ['0x435256563145544853544554482d410000000000000000000000000000000000'];
@@ -21,7 +96,7 @@ const cropData = {
 const canGenerateDebt = async (ilkInfo) => {
     const vat = await hre.ethers.getContractAt(
         'contracts/interfaces/protocols/mcd/IVat.sol:IVat',
-        '0x35D1b3F3D7966A1DFe207aa4514C12a259A0492B',
+        VAT_ADDR,
     );
 
     const ilkData = await vat.ilks(ilkInfo.ilkBytes);
@@ -142,6 +217,8 @@ module.exports = {
     getVaultInfoRaw,
     getVaultInfo,
     canGenerateDebt,
+    withMcdDebtHeadroom,
+    formatMcdCompositeExchange,
     getNextEthPrice,
     getCropJoinVaultIds,
     getCropJoinVaultId,
