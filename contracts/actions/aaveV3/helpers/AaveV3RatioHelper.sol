@@ -74,15 +74,23 @@ contract AaveV3RatioHelper is DSMath, MainnetAaveV3Addresses {
         view
         returns (uint256)
     {
+        (uint256 ratio,) = _getAutomationRatios(_market, _user);
+        return ratio;
+    }
+
+    /// @dev Keep the 100% floor for trigger thresholds and boosts. Repay checks need
+    /// the weighted collateral / debt ratio on both sides of the transaction.
+    function _getAutomationRatios(address _market, address _user)
+        internal
+        view
+        returns (uint256 ratio, uint256 repayRatio)
+    {
         (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 avgLtv) =
             _getUserAccountDataWithLtvZeroFallback(_market, _user);
+        if (totalDebtValue == 0) return (0, 0);
 
-        if (totalDebtValue == 0) return uint256(0);
-
-        uint256 availableBorrows =
-            _calculateAvailableBorrowValue(totalCollateralValue, totalDebtValue, avgLtv);
-
-        return wdiv(add(totalDebtValue, availableBorrows), totalDebtValue);
+        repayRatio = wdiv(totalCollateralValue.percentMulFloor(avgLtv), totalDebtValue);
+        ratio = repayRatio < WAD ? WAD : repayRatio;
     }
 
     /// @dev Same as getSafetyRatio, left for convenience and backward compatibility.
@@ -93,20 +101,11 @@ contract AaveV3RatioHelper is DSMath, MainnetAaveV3Addresses {
     /*//////////////////////////////////////////////////////////////
                                HELPERS
     //////////////////////////////////////////////////////////////*/
-    function _calculateAvailableBorrowValue(
-        uint256 _totalCollateralValue,
-        uint256 _totalDebtValue,
-        uint256 _avgLtv
-    ) internal pure returns (uint256) {
-        uint256 totalAvailableBorrowValue = _totalCollateralValue.percentMulFloor(_avgLtv);
-        if (totalAvailableBorrowValue <= _totalDebtValue) return 0;
-        return totalAvailableBorrowValue - _totalDebtValue;
-    }
-
     /// @dev See: https://github.com/aave-dao/aave-v3-origin/blob/main/src/contracts/protocol/libraries/logic/GenericLogic.sol#L65
     function _getUserAccountDataWithLtvZeroFallback(address _market, address _user)
         internal
         view
+        virtual
         returns (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 avgLtv)
     {
         IPoolV3 lendingPool = IPoolV3(IPoolAddressesProvider(_market).getPool());
