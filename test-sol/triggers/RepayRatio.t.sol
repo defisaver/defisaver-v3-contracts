@@ -13,14 +13,23 @@ import { SparkRatioCheck } from "../../contracts/actions/checkers/SparkRatioChec
 contract RatioAccount {
     uint256 public collateral;
     uint256 public debt;
+    uint256 public weightedLtvSum;
 
     function set(uint256 _collateral, uint256 _debt) external {
         collateral = _collateral;
         debt = _debt;
+        weightedLtvSum = _collateral * 7500;
+    }
+
+    function setWeighted(uint256 _collateral, uint256 _debt, uint256 _weightedLtvSum) external {
+        // Keep fractional base currency amounts in the legacy calculation.
+        collateral = _collateral * 1e8;
+        debt = _debt * 1e8;
+        weightedLtvSum = _weightedLtvSum * 1e8;
     }
 
     function totals() external view returns (uint256, uint256, uint256) {
-        return (collateral, debt, 7500);
+        return (collateral, debt, weightedLtvSum);
     }
 }
 
@@ -144,6 +153,75 @@ abstract contract RepayRatioTest is Test {
         assertTrue(_triggered(1.1e18, 1));
         account.set(13_200, 9000);
         assertEq(_check(1, 1.2e18), 1.1e18);
+    }
+
+    function test_cleanupImprovesDespiteUnchangedRoundedLtv() public {
+        // Both averages truncate to 8200 bps. Removing 20 at 75% costs 15
+        // in weighted collateral, but the rounded calculation would charge 16.4.
+        uint256 remaining = 498_750 * 8000 + 501_250 * 8400;
+        account.setWeighted(1_000_020, 812_000, remaining + 20 * 7500);
+        uint256 beforeRatio =
+            trigger.getSafetyRatioWithLtvZeroFallback(address(account), address(this));
+        assertTrue(_triggered(1.1e18, 1));
+        account.setWeighted(1_000_000, 811_984, remaining);
+        assertLt(
+            trigger.getSafetyRatioWithLtvZeroFallback(address(account), address(this)), beforeRatio
+        );
+        assertEq(_check(1, 1.1e18), (uint256(820_050e18) + 405_992) / 811_984);
+    }
+
+    function test_rejectLossDespiteRoundedLtvJump() public {
+        // The average crosses from 8199 to 8200 bps. The apparent gain
+        // from that jump must not hide a loss of 15 for only 14 repaid.
+        uint256 remaining = 500_000 * 8000 + 500_000 * 8400;
+        account.setWeighted(1_000_020, 812_000, remaining + 20 * 7500);
+        uint256 beforeRatio =
+            trigger.getSafetyRatioWithLtvZeroFallback(address(account), address(this));
+        assertTrue(_triggered(1.1e18, 1));
+        account.setWeighted(1_000_000, 811_986, remaining);
+        assertGt(
+            trigger.getSafetyRatioWithLtvZeroFallback(address(account), address(this)), beforeRatio
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                AaveV3RatioCheck.BadAfterRatio.selector,
+                (uint256(820_015e18) + 406_000) / 812_000,
+                (uint256(820_000e18) + 405_993) / 811_986
+            )
+        );
+        _check(1, 1.1e18);
+    }
+
+    function test_fractionalLtvKeepsLegacyThresholdAndBoost() public {
+        account.setWeighted(10_000, 6250, 8000 * 10_000 + 5000);
+        assertEq(
+            trigger.getSafetyRatioWithLtvZeroFallback(address(account), address(this)), 1.28e18
+        );
+        assertFalse(_triggered(1.28e18, 0));
+        assertTrue(_triggered(1.28001e18, 1));
+        assertTrue(_triggered(1.2e18, 0));
+        account.setWeighted(10_000, 8000, 8000 * 10_000 + 5000);
+        assertEq(_check(0, 1.05e18), 1e18);
+    }
+
+    function test_preciseTargetBoundary() public {
+        account.set(14_400, 10_000);
+        assertTrue(_triggered(1.1e18, 1));
+        account.setWeighted(15_625, 10_000, 125_000_000);
+        assertEq(_check(1, 1.2e18), 1.25e18);
+        account.setWeighted(15_625, 10_000, 125_005_000);
+        vm.expectRevert(
+            abi.encodeWithSelector(AaveV3RatioCheck.BadAfterRatio.selector, 1.08e18, 1.25005e18)
+        );
+        _check(1, 1.2e18);
+    }
+
+    function test_zeroCollateralWithDebt() public {
+        account.set(0, 10_000);
+        assertEq(trigger.getSafetyRatioWithLtvZeroFallback(address(account), address(this)), 1e18);
+        assertTrue(_triggered(1.1e18, 1));
+        vm.expectRevert(abi.encodeWithSelector(AaveV3RatioCheck.BadAfterRatio.selector, 0, 0));
+        _check(1, 1.2e18);
     }
 
     function test_noDebtDoesNotTrigger() public {

@@ -85,12 +85,18 @@ contract AaveV3RatioHelper is DSMath, MainnetAaveV3Addresses {
         view
         returns (uint256 ratio, uint256 repayRatio)
     {
-        (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 avgLtv) =
+        (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 weightedLtvSum) =
             _getUserAccountDataWithLtvZeroFallback(_market, _user);
         if (totalDebtValue == 0) return (0, 0);
 
-        repayRatio = wdiv(totalCollateralValue.percentMulFloor(avgLtv), totalDebtValue);
-        ratio = repayRatio < WAD ? WAD : repayRatio;
+        // Match the protocol's whole-basis-point average for thresholds and boosts.
+        uint256 avgLtv = totalCollateralValue == 0 ? 0 : weightedLtvSum / totalCollateralValue;
+        ratio = wdiv(totalCollateralValue.percentMulFloor(avgLtv), totalDebtValue);
+        if (ratio < WAD) ratio = WAD;
+
+        // The sum already includes the LTV in basis points. Scale directly to WAD
+        // and round half up as in wdiv, without truncating the average LTV first.
+        repayRatio = (weightedLtvSum * (WAD / 10_000) + totalDebtValue / 2) / totalDebtValue;
     }
 
     /// @dev Same as getSafetyRatio, left for convenience and backward compatibility.
@@ -106,7 +112,7 @@ contract AaveV3RatioHelper is DSMath, MainnetAaveV3Addresses {
         internal
         view
         virtual
-        returns (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 avgLtv)
+        returns (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 weightedLtvSum)
     {
         IPoolV3 lendingPool = IPoolV3(IPoolAddressesProvider(_market).getPool());
         DataTypes.UserConfigurationMap memory userCfg = lendingPool.getUserConfiguration(_user);
@@ -137,7 +143,7 @@ contract AaveV3RatioHelper is DSMath, MainnetAaveV3Addresses {
                         if (vars.ltv == 0 && vars.lltv > LTV_ZERO_OFFSET) {
                             vars.ltv = vars.lltv - LTV_ZERO_OFFSET;
                         }
-                        avgLtv += vars.collateralValue * vars.ltv;
+                        weightedLtvSum += vars.collateralValue * vars.ltv;
                     }
                     if (vars.isBorrowed) {
                         vars.variableDebtBalance =
@@ -150,7 +156,6 @@ contract AaveV3RatioHelper is DSMath, MainnetAaveV3Addresses {
             }
             vars.i++;
         }
-        avgLtv = (totalCollateralValue != 0) ? avgLtv / totalCollateralValue : 0;
     }
 
     /// @dev See: https://github.com/aave-dao/aave-v3-origin/blob/main/src/contracts/protocol/libraries/logic/ValidationLogic.sol#L524
