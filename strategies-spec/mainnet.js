@@ -9007,7 +9007,7 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceStrategy = () => {
     const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
     aaveV3GenericTsiOptimizedBoostOnPriceStrategy.addTrigger(trigger);
 
-    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
+    const amountChecker = new dfs.actions.checkers.StrategyExecutionAmountCheckAction(
         '&debtAsset', // src token in sell action
         '%currentAmount', // same amount as in borrow action
         '&targetAmount',
@@ -9113,7 +9113,7 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceStrategy = () => {
         ),
     );
 
-    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
+    const amountChecker = new dfs.actions.checkers.StrategyExecutionAmountCheckAction(
         '&debtAsset', // src token in sell action
         '%currentAmount', // same amount as in borrow action
         '&targetAmount',
@@ -9216,7 +9216,7 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceStrategy = () => {
     );
     aaveV3GenericTsiOptimizedRepayOnPriceStrategy.addTrigger(aaveV3Trigger);
 
-    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
+    const amountChecker = new dfs.actions.checkers.StrategyExecutionAmountCheckAction(
         '&collAsset', // src token in sell action
         '%currentAmount', // same amount as in pullToken
         '&targetAmount',
@@ -9337,7 +9337,7 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceStrategy = () => {
         ),
     );
 
-    const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
+    const amountChecker = new dfs.actions.checkers.StrategyExecutionAmountCheckAction(
         '&collAsset', // src token in sell action
         '%currentAmount', // same amount as in pullToken
         '&targetAmount',
