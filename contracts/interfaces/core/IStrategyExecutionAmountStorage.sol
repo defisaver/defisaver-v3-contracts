@@ -32,6 +32,19 @@ interface IStrategyExecutionAmountStorage {
         uint256 subId, address token, uint256 currentAmount, uint256 targetAmount
     );
 
+    /// @notice emitted when the amount state of a sub is created or updated
+    event AmountStateSet(
+        uint256 indexed subId,
+        address indexed wallet,
+        uint256 indexed executedAmount,
+        uint256 targetAmount,
+        address token
+    );
+
+    /// @notice emitted when the amount state of a sub is deleted
+    /// @dev caller is the sub owner wallet, or the admin vault owner when cleared by admin
+    event AmountStateCleared(uint256 indexed subId, address indexed wallet, address indexed caller);
+
     function setAmountState(
         uint256 _subId,
         address _token,

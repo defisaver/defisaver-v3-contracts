@@ -129,11 +129,16 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
     //////////////////////////////////////////////////////////////////////////*/
     /// @dev A sub that never entered partial execution is executed in one go, nothing is stored.
     function test_should_not_store_state_when_executed_in_one_go() public {
+        vm.recordLogs();
+
         assertEq(_setAmountState(CHUNK), CHUNK);
         _assertStateEmpty(SUB_ID);
 
         assertEq(_setAmountState(TARGET), TARGET);
         _assertStateEmpty(SUB_ID);
+
+        // Nothing is stored, so there is nothing to report.
+        assertEq(vm.getRecordedLogs().length, 0);
     }
 
     function test_should_revert_when_one_go_amount_is_above_target() public {
@@ -147,6 +152,7 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
     function test_should_store_state_on_first_partial_execution() public {
         _startPartialExecution(SUB_ID, subOwnerWallet);
 
+        _expectAmountStateSet(CHUNK);
         assertEq(_setAmountState(CHUNK), CHUNK);
 
         _assertState(SUB_ID, CHUNK);
@@ -165,6 +171,7 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
         _startPartialExecution(SUB_ID, subOwnerWallet);
 
         for (uint256 i = 1; i <= 3; i++) {
+            _expectAmountStateSet(i * CHUNK);
             assertEq(_setAmountState(CHUNK), i * CHUNK);
             _assertState(SUB_ID, i * CHUNK);
         }
@@ -236,6 +243,7 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
 
         _endPartialExecution(SUB_ID, subOwnerWallet);
 
+        _expectAmountStateCleared(subOwnerWallet, subOwnerWallet);
         assertEq(_setAmountState(CHUNK), 2 * CHUNK);
         _assertStateEmpty(SUB_ID);
     }
@@ -246,6 +254,7 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
 
         _endPartialExecution(SUB_ID, subOwnerWallet);
 
+        _expectAmountStateCleared(subOwnerWallet, subOwnerWallet);
         assertEq(_setAmountState(TARGET - CHUNK), TARGET);
         _assertStateEmpty(SUB_ID);
     }
@@ -270,6 +279,7 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
         _setAmountState(CHUNK);
         _setAmountState(CHUNK);
 
+        _expectAmountStateCleared(subOwnerWallet, subOwnerWallet);
         prank(subOwnerWallet);
         cut.clearAmountState(SUB_ID);
         _assertStateEmpty(SUB_ID);
@@ -289,17 +299,23 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
         _startPartialExecution(SUB_ID, subOwnerWallet);
         _setAmountState(CHUNK);
 
-        prank(cut.adminVault().owner());
+        address adminOwner = cut.adminVault().owner();
+
+        _expectAmountStateCleared(subOwnerWallet, adminOwner);
+        prank(adminOwner);
         cut.clearAmountState(SUB_ID);
 
         _assertStateEmpty(SUB_ID);
     }
 
     function test_should_not_revert_when_clearing_empty_state() public {
+        vm.recordLogs();
+
         prank(subOwnerWallet);
         cut.clearAmountState(SUB_ID);
 
         _assertStateEmpty(SUB_ID);
+        assertEq(vm.getRecordedLogs().length, 0);
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -360,6 +376,19 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
     function _endPartialExecution(uint256 _subId, address _owner) internal {
         prank(_owner);
         partialExecutionStorage.endExecution(_subId);
+    }
+
+    /// @dev Expects the event for the sub owner, TOKEN and TARGET.
+    function _expectAmountStateSet(uint256 _executedAmount) internal {
+        vm.expectEmit(true, true, true, true, address(cut));
+        emit IStrategyExecutionAmountStorage.AmountStateSet(
+            SUB_ID, subOwnerWallet, _executedAmount, TARGET, TOKEN
+        );
+    }
+
+    function _expectAmountStateCleared(address _wallet, address _caller) internal {
+        vm.expectEmit(true, true, true, true, address(cut));
+        emit IStrategyExecutionAmountStorage.AmountStateCleared(SUB_ID, _wallet, _caller);
     }
 
     function _expectNonZeroValueRequired(

@@ -58,6 +58,7 @@ contract StrategyExecutionAmountStorage is IStrategyExecutionAmountStorage, Core
                 executedAmount: _currentAmount,
                 targetAmount: _targetAmount
             });
+            emit AmountStateSet(_subId, msg.sender, _currentAmount, _targetAmount, _token);
 
             return _currentAmount;
         }
@@ -82,15 +83,20 @@ contract StrategyExecutionAmountStorage is IStrategyExecutionAmountStorage, Core
         // we dont check if amountWithCurrentExecution == targetAmount because backend can not guarantee exact amount in wei
         if (isLastExecution) {
             delete subAmountState[_subId];
+            emit AmountStateCleared(_subId, msg.sender, msg.sender);
             return amountWithCurrentExecution;
         }
 
         subAmountState[_subId].executedAmount = amountWithCurrentExecution;
+        emit AmountStateSet(
+            _subId, msg.sender, amountWithCurrentExecution, currentState.targetAmount, _token
+        );
         return amountWithCurrentExecution;
     }
 
     /// @notice Only sub owner or admin vault owner can clear the amount state.
     /// @dev Reverts if the caller is not the sub owner or the admin vault owner.
+    /// @dev If there is no amount state for the subscription, this function is a no-op.
     /// @param _subId Subscription to clear the amount state for.
     function clearAmountState(uint256 _subId) external {
         StrategyModel.StoredSubData memory subData = ISubStorage(SUB_STORAGE_ADDR).getSub(_subId);
@@ -98,7 +104,11 @@ contract StrategyExecutionAmountStorage is IStrategyExecutionAmountStorage, Core
             revert NotAuthorized(_subId, msg.sender);
         }
 
+        address stateWallet = subAmountState[_subId].wallet;
+        if (stateWallet == address(0)) return;
+
         delete subAmountState[_subId];
+        emit AmountStateCleared(_subId, stateWallet, msg.sender);
     }
 
     function getAmountState(uint256 _subId) external view returns (AmountState memory) {
