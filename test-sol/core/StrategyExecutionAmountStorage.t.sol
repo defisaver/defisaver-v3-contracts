@@ -2,22 +2,26 @@
 
 pragma solidity =0.8.24;
 
-import { StrategyAmountStorage } from "../../contracts/core/strategy/StrategyAmountStorage.sol";
+import {
+    StrategyExecutionAmountStorage
+} from "../../contracts/core/strategy/StrategyExecutionAmountStorage.sol";
 import {
     StrategyPartialExecutionStorage
 } from "../../contracts/core/strategy/StrategyPartialExecutionStorage.sol";
-import { IStrategyAmountStorage } from "../../contracts/interfaces/core/IStrategyAmountStorage.sol";
+import {
+    IStrategyExecutionAmountStorage
+} from "../../contracts/interfaces/core/IStrategyExecutionAmountStorage.sol";
 import { ISubStorage } from "../../contracts/interfaces/core/ISubStorage.sol";
 import { StrategyModel } from "../../contracts/core/strategy/StrategyModel.sol";
 
 import { BaseTest } from "../utils/BaseTest.sol";
 import { RegistryUtils } from "../utils/RegistryUtils.sol";
 
-contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
+contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
     /*//////////////////////////////////////////////////////////////////////////
                                CONTRACT UNDER TEST
     //////////////////////////////////////////////////////////////////////////*/
-    StrategyAmountStorage cut;
+    StrategyExecutionAmountStorage cut;
 
     /*//////////////////////////////////////////////////////////////////////////
                                     VARIABLES
@@ -41,7 +45,7 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
     function setUp() public override {
         forkFromEnv("");
 
-        cut = new StrategyAmountStorage();
+        cut = new StrategyExecutionAmountStorage();
 
         /// @dev The contract under test reads the last execution flag from the registered storage.
         partialExecutionStorage = new StrategyPartialExecutionStorage();
@@ -60,7 +64,9 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
     //////////////////////////////////////////////////////////////////////////*/
     function test_should_revert_when_setting_amount_state_as_non_owner() public {
         vm.expectRevert(
-            abi.encodeWithSelector(IStrategyAmountStorage.NotSubOwner.selector, SUB_ID, bob)
+            abi.encodeWithSelector(
+                IStrategyExecutionAmountStorage.NotSubOwner.selector, SUB_ID, bob
+            )
         );
         prank(bob);
         cut.setAmountState(SUB_ID, TOKEN, CHUNK, TARGET);
@@ -76,14 +82,16 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
         _setAmountState(CHUNK);
 
         vm.expectRevert(
-            abi.encodeWithSelector(IStrategyAmountStorage.NotAuthorized.selector, SUB_ID, bob)
+            abi.encodeWithSelector(
+                IStrategyExecutionAmountStorage.NotAuthorized.selector, SUB_ID, bob
+            )
         );
         prank(bob);
         cut.clearAmountState(SUB_ID);
 
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStrategyAmountStorage.NotAuthorized.selector, SUB_ID, vaultAdmin
+                IStrategyExecutionAmountStorage.NotAuthorized.selector, SUB_ID, vaultAdmin
             )
         );
         prank(vaultAdmin);
@@ -193,7 +201,7 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
 
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStrategyAmountStorage.TokenMismatch.selector, SUB_ID, TOKEN, OTHER_TOKEN
+                IStrategyExecutionAmountStorage.TokenMismatch.selector, SUB_ID, TOKEN, OTHER_TOKEN
             )
         );
         prank(subOwnerWallet);
@@ -271,7 +279,7 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
         uint256 executed = cut.setAmountState(SUB_ID, OTHER_TOKEN, 1, 2);
 
         assertEq(executed, 1);
-        IStrategyAmountStorage.AmountState memory state = cut.getAmountState(SUB_ID);
+        IStrategyExecutionAmountStorage.AmountState memory state = cut.getAmountState(SUB_ID);
         assertEq(state.token, OTHER_TOKEN);
         assertEq(state.executedAmount, 1);
         assertEq(state.targetAmount, 2);
@@ -310,7 +318,8 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
 
         _assertState(SUB_ID, CHUNK);
 
-        IStrategyAmountStorage.AmountState memory otherState = cut.getAmountState(OTHER_SUB_ID);
+        IStrategyExecutionAmountStorage.AmountState memory otherState =
+            cut.getAmountState(OTHER_SUB_ID);
         assertEq(otherState.wallet, otherOwner);
         assertEq(otherState.token, OTHER_TOKEN);
         assertEq(otherState.executedAmount, 1);
@@ -361,7 +370,7 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
     ) internal {
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStrategyAmountStorage.NonZeroValueRequired.selector,
+                IStrategyExecutionAmountStorage.NonZeroValueRequired.selector,
                 _subId,
                 _token,
                 _currentAmount,
@@ -373,7 +382,7 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
     function _expectAmountTooBig(uint256 _executedAmount, uint256 _currentAmount) internal {
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStrategyAmountStorage.AmountTooBig.selector,
+                IStrategyExecutionAmountStorage.AmountTooBig.selector,
                 TARGET,
                 _executedAmount,
                 _currentAmount
@@ -384,13 +393,16 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
     function _expectTargetAmountMismatch(uint256 _targetAmount) internal {
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStrategyAmountStorage.TargetAmountMismatch.selector, SUB_ID, TARGET, _targetAmount
+                IStrategyExecutionAmountStorage.TargetAmountMismatch.selector,
+                SUB_ID,
+                TARGET,
+                _targetAmount
             )
         );
     }
 
     function _assertState(uint256 _subId, uint256 _executedAmount) internal view {
-        IStrategyAmountStorage.AmountState memory state = cut.getAmountState(_subId);
+        IStrategyExecutionAmountStorage.AmountState memory state = cut.getAmountState(_subId);
         assertEq(state.wallet, subOwnerWallet);
         assertEq(state.token, TOKEN);
         assertEq(state.executedAmount, _executedAmount);
@@ -398,7 +410,7 @@ contract TestCore_StrategyAmountStorage is BaseTest, RegistryUtils {
     }
 
     function _assertStateEmpty(uint256 _subId) internal view {
-        IStrategyAmountStorage.AmountState memory state = cut.getAmountState(_subId);
+        IStrategyExecutionAmountStorage.AmountState memory state = cut.getAmountState(_subId);
         assertEq(state.wallet, address(0));
         assertEq(state.token, address(0));
         assertEq(state.executedAmount, 0);

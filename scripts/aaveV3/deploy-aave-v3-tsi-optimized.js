@@ -2,7 +2,7 @@
  * Deploys the TSI optimized Aave V3 boost / repay strategies on a Tenderly vnet.
  *
  * 1. Funds the sender, the registry owner and the bots.
- * 2. Deploys StrategyAmountStorage, then (re)deploys UpdateSub / ToggleSub (they now call it) and the new actions.
+ * 2. Deploys StrategyExecutionAmountStorage, then (re)deploys UpdateSub / ToggleSub (they now call it) and the new actions.
  * 3. Creates the 4 generic strategies as one-time (non continuous) strategies, partial execution needs that.
  * 4. Creates the bundles: boost and repay for smart wallets, and the same two for EOAs.
  *    SW and EOA use the same strategies, so each pair of bundles holds the same strategy ids.
@@ -52,13 +52,13 @@ const L2_BOTS = [
     '0xC561281982c3042376eB8242d6A78Ab18062674F',
 ];
 
-// StrategyAmountStorage has to be registered before UpdateSub / ToggleSub are used
+// StrategyExecutionAmountStorage has to be registered before UpdateSub / ToggleSub are used
 const CONTRACTS_TO_DEPLOY = [
-    'StrategyAmountStorage',
+    'StrategyExecutionAmountStorage',
     'UpdateSub',
     'ToggleSub',
     'AaveV3StoreRatio',
-    'AmountBasedCheck',
+    'StrategyExecutionAmountCheck',
     'AaveV3PriceRangeCheck',
     'AaveV3TsiOptimizedRatioCheck',
 ];

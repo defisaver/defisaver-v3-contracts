@@ -4,7 +4,9 @@ pragma solidity =0.8.24;
 
 import { IDFSRegistry } from "../../interfaces/core/IDFSRegistry.sol";
 import { ISubStorage } from "../../interfaces/core/ISubStorage.sol";
-import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
+import {
+    IStrategyExecutionAmountStorage
+} from "../../interfaces/core/IStrategyExecutionAmountStorage.sol";
 import {
     IStrategyPartialExecutionStorage
 } from "../../interfaces/core/IStrategyPartialExecutionStorage.sol";
@@ -13,8 +15,8 @@ import { StrategyModel } from "../../core/strategy/StrategyModel.sol";
 import { CoreHelper } from "../../core/helpers/CoreHelper.sol";
 import { AdminAuth } from "../../auth/AdminAuth.sol";
 
-/// @title StrategyAmountStorage
-contract StrategyAmountStorage is IStrategyAmountStorage, CoreHelper, AdminAuth {
+/// @title StrategyExecutionAmountStorage
+contract StrategyExecutionAmountStorage is IStrategyExecutionAmountStorage, CoreHelper, AdminAuth {
     mapping(uint256 subId => AmountState amountState) private subAmountState;
 
     modifier onlySubOwner(uint256 _subId) {

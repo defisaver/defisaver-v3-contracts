@@ -4,7 +4,9 @@ pragma solidity =0.8.24;
 
 import { CreateSub } from "../../contracts/actions/utils/CreateSub.sol";
 import { SubStorage } from "../../contracts/core/strategy/SubStorage.sol";
-import { StrategyAmountStorage } from "../../contracts/core/strategy/StrategyAmountStorage.sol";
+import {
+    StrategyExecutionAmountStorage
+} from "../../contracts/core/strategy/StrategyExecutionAmountStorage.sol";
 import {
     StrategyPartialExecutionStorage
 } from "../../contracts/core/strategy/StrategyPartialExecutionStorage.sol";
@@ -36,7 +38,7 @@ contract SubActionsBase is ActionsUtils, RegistryUtils, BaseTest {
     SubStorage internal subStorage;
     CreateSub internal createSub;
     StrategyPartialExecutionStorage internal partialExecutionStorage;
-    StrategyAmountStorage internal amountStorage;
+    StrategyExecutionAmountStorage internal amountStorage;
     address internal strategyExecutor;
 
     /// @dev Deploys the sub plumbing and registers the partial execution and amount storages, which both actions
@@ -47,8 +49,8 @@ contract SubActionsBase is ActionsUtils, RegistryUtils, BaseTest {
 
         partialExecutionStorage = new StrategyPartialExecutionStorage();
         redeploy("StrategyPartialExecutionStorage", address(partialExecutionStorage));
-        amountStorage = new StrategyAmountStorage();
-        redeploy("StrategyAmountStorage", address(amountStorage));
+        amountStorage = new StrategyExecutionAmountStorage();
+        redeploy("StrategyExecutionAmountStorage", address(amountStorage));
 
         strategyExecutor = IDFSRegistry(REGISTRY_ADDR).getAddr(DFSIds.STRATEGY_EXECUTOR);
         assertTrue(strategyExecutor != address(0));

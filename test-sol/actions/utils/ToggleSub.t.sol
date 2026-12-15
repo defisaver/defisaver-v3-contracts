@@ -8,8 +8,8 @@ import {
     IStrategyPartialExecutionStorage
 } from "../../../contracts/core/strategy/StrategyPartialExecutionStorage.sol";
 import {
-    IStrategyAmountStorage
-} from "../../../contracts/interfaces/core/IStrategyAmountStorage.sol";
+    IStrategyExecutionAmountStorage
+} from "../../../contracts/interfaces/core/IStrategyExecutionAmountStorage.sol";
 import { ISafe } from "../../../contracts/interfaces/protocols/safe/ISafe.sol";
 
 import { SubActionsBase } from "../../utils/SubActionsBase.sol";
@@ -91,14 +91,14 @@ contract TestToggleSub is SubActionsBase {
     function test_should_revert_when_toggling_sub_of_another_owner() public {
         SmartWallet otherWallet = new SmartWallet(alice);
 
-        // StrategyAmountStorage::NotAuthorized
+        // StrategyExecutionAmountStorage::NotAuthorized
         vm.expectRevert();
         _toggle(otherWallet, subId, false, false);
         assertTrue(subStorage.getSub(subId).isEnabled, "sub must stay untouched");
 
         _toggle(wallet, subId, false, false);
 
-        // StrategyAmountStorage::NotAuthorized
+        // StrategyExecutionAmountStorage::NotAuthorized
         vm.expectRevert();
         _toggle(otherWallet, subId, true, false);
         assertFalse(subStorage.getSub(subId).isEnabled, "sub must stay untouched");
@@ -110,7 +110,7 @@ contract TestToggleSub is SubActionsBase {
     function test_should_revert_with_exact_errors_when_called_without_a_wallet() public {
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStrategyAmountStorage.NotAuthorized.selector, subId, address(cut)
+                IStrategyExecutionAmountStorage.NotAuthorized.selector, subId, address(cut)
             )
         );
         cut.executeActionDirect(toggleSubEncode(subId, false));

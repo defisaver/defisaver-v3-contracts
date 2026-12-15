@@ -4,9 +4,11 @@ pragma solidity =0.8.24;
 
 import { ActionBase } from "../ActionBase.sol";
 import { DFSIds } from "../../utils/DFSIds.sol";
-import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
+import {
+    IStrategyExecutionAmountStorage
+} from "../../interfaces/core/IStrategyExecutionAmountStorage.sol";
 
-contract AmountBasedCheck is ActionBase {
+contract StrategyExecutionAmountCheck is ActionBase {
     struct Params {
         address token;
         uint256 currentAmount;
@@ -30,13 +32,14 @@ contract AmountBasedCheck is ActionBase {
             _parseParamUint(inputData.targetAmount, _paramMapping[2], _subData, _returnValues);
         uint256 subId = _parseParamUint(inputData.subId, _paramMapping[3], _subData, _returnValues);
 
-        IStrategyAmountStorage amountStorage =
-            IStrategyAmountStorage(registry.getAddr(DFSIds.STRATEGY_AMOUNT_STORAGE));
+        IStrategyExecutionAmountStorage amountStorage = IStrategyExecutionAmountStorage(
+            registry.getAddr(DFSIds.STRATEGY_EXECUTION_AMOUNT_STORAGE)
+        );
 
         uint256 totalExecutedAmount =
             amountStorage.setAmountState(subId, token, currentAmount, targetAmount);
 
-        emit ActionEvent("AmountBasedCheck", abi.encode(totalExecutedAmount));
+        emit ActionEvent("StrategyExecutionAmountCheck", abi.encode(totalExecutedAmount));
         return bytes32(totalExecutedAmount);
     }
 

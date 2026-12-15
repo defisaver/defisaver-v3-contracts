@@ -2,7 +2,7 @@
 
 pragma solidity =0.8.24;
 
-interface IStrategyAmountStorage {
+interface IStrategyExecutionAmountStorage {
     struct AmountState {
         address wallet;
         address token;

@@ -9,8 +9,8 @@ import {
     IStrategyPartialExecutionStorage
 } from "../../../contracts/core/strategy/StrategyPartialExecutionStorage.sol";
 import {
-    IStrategyAmountStorage
-} from "../../../contracts/interfaces/core/IStrategyAmountStorage.sol";
+    IStrategyExecutionAmountStorage
+} from "../../../contracts/interfaces/core/IStrategyExecutionAmountStorage.sol";
 
 import { SubActionsBase } from "../../utils/SubActionsBase.sol";
 import { SmartWallet } from "../../utils/SmartWallet.sol";
@@ -72,7 +72,7 @@ contract TestUpdateSub is SubActionsBase {
         SmartWallet otherWallet = new SmartWallet(alice);
         bytes32 hashBefore = subStorage.getSub(subId).strategySubHash;
 
-        // StrategyAmountStorage::NotAuthorized
+        // StrategyExecutionAmountStorage::NotAuthorized
         vm.expectRevert();
         _update(otherWallet, subId, _bundleSub(1), false);
 
@@ -85,7 +85,7 @@ contract TestUpdateSub is SubActionsBase {
     function test_should_revert_with_exact_errors_when_called_without_a_wallet() public {
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStrategyAmountStorage.NotAuthorized.selector, subId, address(cut)
+                IStrategyExecutionAmountStorage.NotAuthorized.selector, subId, address(cut)
             )
         );
         cut.executeActionDirect(updateSubEncode(subId, _bundleSub(1)));

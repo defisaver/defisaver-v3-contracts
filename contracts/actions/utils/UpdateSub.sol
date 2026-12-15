@@ -5,7 +5,9 @@ pragma solidity =0.8.24;
 import {
     IStrategyPartialExecutionStorage
 } from "../../interfaces/core/IStrategyPartialExecutionStorage.sol";
-import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
+import {
+    IStrategyExecutionAmountStorage
+} from "../../interfaces/core/IStrategyExecutionAmountStorage.sol";
 import { ActionBase } from "../ActionBase.sol";
 import { SubStorage } from "../../core/strategy/SubStorage.sol";
 import { StrategyModel } from "../../core/strategy/StrategyModel.sol";
@@ -64,8 +66,9 @@ contract UpdateSub is ActionBase {
         );
         partialExecutionStorage.endExecution(_inputData.subId);
 
-        IStrategyAmountStorage amountStorage =
-            IStrategyAmountStorage(registry.getAddr(DFSIds.STRATEGY_AMOUNT_STORAGE));
+        IStrategyExecutionAmountStorage amountStorage = IStrategyExecutionAmountStorage(
+            registry.getAddr(DFSIds.STRATEGY_EXECUTION_AMOUNT_STORAGE)
+        );
         amountStorage.clearAmountState(_inputData.subId);
 
         SubStorage(SUB_STORAGE_ADDR).updateSubData(_inputData.subId, _inputData.sub);

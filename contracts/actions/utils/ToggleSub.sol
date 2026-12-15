@@ -5,7 +5,9 @@ pragma solidity =0.8.24;
 import {
     IStrategyPartialExecutionStorage
 } from "../../interfaces/core/IStrategyPartialExecutionStorage.sol";
-import { IStrategyAmountStorage } from "../../interfaces/core/IStrategyAmountStorage.sol";
+import {
+    IStrategyExecutionAmountStorage
+} from "../../interfaces/core/IStrategyExecutionAmountStorage.sol";
 import { ActionBase } from "../ActionBase.sol";
 import { SubStorage } from "../../core/strategy/SubStorage.sol";
 import { Permission } from "../../auth/Permission.sol";
@@ -55,8 +57,9 @@ contract ToggleSub is ActionBase, Permission {
         );
         partialExecutionStorage.endExecution(_inputData.subId);
 
-        IStrategyAmountStorage amountStorage =
-            IStrategyAmountStorage(registry.getAddr(DFSIds.STRATEGY_AMOUNT_STORAGE));
+        IStrategyExecutionAmountStorage amountStorage = IStrategyExecutionAmountStorage(
+            registry.getAddr(DFSIds.STRATEGY_EXECUTION_AMOUNT_STORAGE)
+        );
         amountStorage.clearAmountState(_inputData.subId);
 
         if (_inputData.active) {
