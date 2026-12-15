@@ -15,6 +15,9 @@ import { AaveV3ATokenPayback } from "../../../contracts/actions/aaveV3/AaveV3ATo
 import { AaveV3RatioCheck } from "../../../contracts/actions/checkers/AaveV3RatioCheck.sol";
 import { AaveV3StoreRatio } from "../../../contracts/actions/aaveV3/AaveV3StoreRatio.sol";
 import {
+    AaveV3PriceRangeCheck
+} from "../../../contracts/actions/checkers/AaveV3PriceRangeCheck.sol";
+import {
     AaveV3TsiOptimizedRatioCheck
 } from "../../../contracts/actions/checkers/AaveV3TsiOptimizedRatioCheck.sol";
 import { GhoStake } from "../../../contracts/actions/aaveV3/GhoStake.sol";
@@ -217,6 +220,24 @@ library AaveV3Encode {
 
     function storeRatio(address _market, address _user) public pure returns (bytes memory) {
         return abi.encode(AaveV3StoreRatio.Params({ market: _market, user: _user }));
+    }
+
+    function priceRangeCheck(
+        address _baseToken,
+        address _quoteToken,
+        uint256 _minPrice,
+        uint256 _maxPrice,
+        address _market
+    ) public pure returns (bytes memory) {
+        return abi.encode(
+            AaveV3PriceRangeCheck.Params({
+                baseToken: _baseToken,
+                quoteToken: _quoteToken,
+                minPrice: _minPrice,
+                maxPrice: _maxPrice,
+                market: _market
+            })
+        );
     }
 
     function tsiOptimizedRatioCheck(
