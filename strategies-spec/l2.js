@@ -3981,11 +3981,6 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
     const trigger = new dfs.triggers.AaveV3QuotePriceTrigger(nullAddress, nullAddress, '0', '0');
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addTrigger(trigger);
 
-    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
-        '&marketAddr', // from subData
-        '&user', // EOA/SW addr from subData
-    );
-
     const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
         '&debtAsset', // src token in sell action
         '%currentAmount', // same amount as in borrow action
@@ -3999,6 +3994,11 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
         '&marketAddr', // from subData
+    );
+
+    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+        '&marketAddr', // from subData
+        '&user', // EOA/SW addr from subData
     );
 
     const borrowAction = new dfs.actions.aaveV3.AaveV3BorrowAction(
@@ -4047,9 +4047,9 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy = () => {
         '&user',
     );
 
-    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(storeRatioAction);
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(amountChecker);
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(priceRangeChecker);
+    aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(storeRatioAction);
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(borrowAction);
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(sellAction);
     aaveV3GenericTsiOptimizedBoostOnPriceL2Strategy.addAction(feeTakingAction);
@@ -4089,11 +4089,6 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
         ),
     );
 
-    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
-        '&marketAddr', // from subData
-        '&user', // EOA/SW addr from subData
-    );
-
     const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
         '&debtAsset', // src token in sell action
         '%currentAmount', // same amount as in borrow action
@@ -4107,6 +4102,11 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
         '&marketAddr', // from subData
+    );
+
+    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+        '&marketAddr', // from subData
+        '&user', // EOA/SW addr from subData
     );
 
     const sellAction = new dfs.actions.basic.SellAction(
@@ -4156,9 +4156,9 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy = () => {
     );
 
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(flAction);
-    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(storeRatioAction);
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(amountChecker);
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(priceRangeChecker);
+    aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(storeRatioAction);
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(sellAction);
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(feeTakingAction);
     aaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy.addAction(supplyAction);
@@ -4179,7 +4179,6 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&marketAddr', 'address');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&user', 'address');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&ratioState', 'uint8');
-    // TODO -> we can even omit this field, left for compatibility
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minimumRatio', 'uint256');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
@@ -4195,11 +4194,6 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
     );
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addTrigger(aaveV3Trigger);
 
-    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
-        '&marketAddr', // from subData
-        '&user', // EOA/SW addr from subData
-    );
-
     const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
         '&collAsset', // src token in sell action
         '%currentAmount', // same amount as in pullToken
@@ -4213,6 +4207,11 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
         '&marketAddr', // from subData
+    );
+
+    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+        '&marketAddr', // from subData
+        '&user', // EOA/SW addr from subData
     );
 
     const pullTokenAction = new dfs.actions.basic.PullTokenAction(
@@ -4272,9 +4271,9 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy = () => {
         '&user',
     );
 
-    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(storeRatioAction);
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(amountChecker);
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(priceRangeChecker);
+    aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(storeRatioAction);
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(pullTokenAction);
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(withdrawAction);
     aaveV3GenericTsiOptimizedRepayOnPriceL2Strategy.addAction(sellAction);
@@ -4298,7 +4297,6 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&marketAddr', 'address');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&user', 'address');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&ratioState', 'uint8');
-    // TODO -> we can even omit this field, left for compatibility
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minimumRatio', 'uint256');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&targetAmount', 'uint256');
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addSubSlot('&minPrice', 'uint256');
@@ -4318,11 +4316,6 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
         ),
     );
 
-    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
-        '&marketAddr', // from subData
-        '&user', // EOA/SW addr from subData
-    );
-
     const amountChecker = new dfs.actions.checkers.AmountBasedCheckAction(
         '&collAsset', // src token in sell action
         '%currentAmount', // same amount as in pullToken
@@ -4336,6 +4329,11 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
         '&minPrice', // scaled by 1e18
         '&maxPrice', // scaled by 1e18
         '&marketAddr', // from subData
+    );
+
+    const storeRatioAction = new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+        '&marketAddr', // from subData
+        '&user', // EOA/SW addr from subData
     );
 
     const sellAction = new dfs.actions.basic.SellAction(
@@ -4396,9 +4394,9 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy = () => {
     );
 
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(flAction);
-    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(storeRatioAction);
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(amountChecker);
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(priceRangeChecker);
+    aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(storeRatioAction);
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(sellAction);
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(feeTakingAction);
     aaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy.addAction(paybackAction);
