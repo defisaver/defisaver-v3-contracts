@@ -362,6 +362,55 @@ describe('Test direct actions encoding for sdk and foundry', () => {
             );
             expect(sdkEncoded).to.be.eq(foundryEncoded);
         });
+        it('Test aaveV3TsiOptimizedRatioCheckEncode', async () => {
+            const ratioState = 1;
+            const minimumRatio = '1110000000000000000';
+            const user = '0x0000000000000000000000000000000000000006';
+            const AaveV3TsiOptimizedRatioCheck = await hre.ethers.getContractFactory(
+                'AaveV3TsiOptimizedRatioCheck',
+            );
+            const sdkEncoded = new sdk.actions.checkers.AaveV3TsiOptimizedRatioCheckAction(
+                ratioState,
+                minimumRatio,
+                market,
+                user,
+            ).encodeForDsProxyCall()[1];
+
+            const foundryEncoded = AaveV3TsiOptimizedRatioCheck.interface.encodeFunctionData(
+                'executeActionDirect',
+                [await aaveV3Encode.tsiOptimizedRatioCheck(ratioState, minimumRatio, market, user)],
+            );
+            expect(sdkEncoded).to.be.eq(foundryEncoded);
+        });
+        it('Test aaveV3PriceRangeCheckEncode', async () => {
+            const baseToken = WETH_ADDRESS;
+            const quoteToken = DAI_ADDR;
+            const minPrice = '1000000000000000000';
+            const maxPrice = '2000000000000000000';
+            const AaveV3PriceRangeCheck =
+                await hre.ethers.getContractFactory('AaveV3PriceRangeCheck');
+            const sdkEncoded = new sdk.actions.aaveV3.AaveV3PriceRangeCheck(
+                baseToken,
+                quoteToken,
+                minPrice,
+                maxPrice,
+                market,
+            ).encodeForDsProxyCall()[1];
+
+            const foundryEncoded = AaveV3PriceRangeCheck.interface.encodeFunctionData(
+                'executeActionDirect',
+                [
+                    await aaveV3Encode.priceRangeCheck(
+                        baseToken,
+                        quoteToken,
+                        minPrice,
+                        maxPrice,
+                        market,
+                    ),
+                ],
+            );
+            expect(sdkEncoded).to.be.eq(foundryEncoded);
+        });
     });
 
     describe('Exchange', () => {
@@ -437,6 +486,35 @@ describe('Test direct actions encoding for sdk and foundry', () => {
             const foundryEncoded = GasFeeTaker.interface.encodeFunctionData('executeActionDirect', [
                 await actionsUtils.gasFeeEncode(gasStart, feeToken),
             ]);
+            expect(sdkEncoded).to.be.eq(foundryEncoded);
+        });
+        it('Test strategyExecutionAmountCheck encode', async () => {
+            const token = WETH_ADDRESS;
+            const currentAmount = 30;
+            const targetAmount = 100;
+            const subId = 1;
+            const StrategyExecutionAmountCheck = await hre.ethers.getContractFactory(
+                'StrategyExecutionAmountCheck',
+            );
+
+            const sdkEncoded = new sdk.actions.checkers.StrategyExecutionAmountCheckAction(
+                token,
+                currentAmount,
+                targetAmount,
+                subId,
+            ).encodeForDsProxyCall()[1];
+
+            const foundryEncoded = StrategyExecutionAmountCheck.interface.encodeFunctionData(
+                'executeActionDirect',
+                [
+                    await actionsUtils.strategyExecutionAmountCheckEncode(
+                        token,
+                        currentAmount,
+                        targetAmount,
+                        subId,
+                    ),
+                ],
+            );
             expect(sdkEncoded).to.be.eq(foundryEncoded);
         });
     });
