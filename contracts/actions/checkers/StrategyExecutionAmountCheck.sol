@@ -2,13 +2,22 @@
 
 pragma solidity =0.8.24;
 
-import { ActionBase } from "../ActionBase.sol";
-import { DFSIds } from "../../utils/DFSIds.sol";
 import {
     IStrategyExecutionAmountStorage
 } from "../../interfaces/core/IStrategyExecutionAmountStorage.sol";
+import { ActionBase } from "../ActionBase.sol";
+import { DFSIds } from "../../utils/DFSIds.sol";
 
+/// @title StrategyExecutionAmountCheck
+/// @notice Tracks the total amount executed by a strategy across its partial executions and checks it against the target amount.
+/// @notice Reverts if the executed amount would exceed the target amount, or if the token or target amount changed between executions.
+/// @notice The state is kept in StrategyExecutionAmountStorage and is cleared on the last execution.
+/// @dev Returns the total executed amount, including the current execution.
 contract StrategyExecutionAmountCheck is ActionBase {
+    /// @param token Token whose executed amount is tracked. Always the source token of the sub.
+    /// @param currentAmount Amount executed in the current execution.
+    /// @param targetAmount Total amount the sub should execute across all executions.
+    /// @param subId ID of the subscription.
     struct Params {
         address token;
         uint256 currentAmount;
