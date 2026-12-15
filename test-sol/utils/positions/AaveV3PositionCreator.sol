@@ -29,18 +29,26 @@ contract AaveV3PositionCreator is AaveV3ExecuteActions, AaveV3TestHelper, Common
         dataProvider = getDataProvider(DEFAULT_AAVE_MARKET);
     }
 
-    /// @dev Opens a 100k coll / 40k debt position for the given test pair.
-    ///      Returns false (and logs) when the pair can't be used on the selected network.
-    function createAaveV3PositionOrSkip(uint256 _pairIdx, SmartWallet _wallet)
+    /// @dev 100k coll / 40k debt position for the given test pair.
+    function defaultAaveV3PositionParams(uint256 _pairIdx)
         internal
-        returns (bool)
+        returns (PositionParams memory)
     {
-        PositionParams memory params = PositionParams({
+        return PositionParams({
             collAddr: testPairs[_pairIdx].supplyAsset,
             collAmount: amountInUSDPrice(testPairs[_pairIdx].supplyAsset, 100_000),
             debtAddr: testPairs[_pairIdx].borrowAsset,
             debtAmount: amountInUSDPrice(testPairs[_pairIdx].borrowAsset, 40_000)
         });
+    }
+
+    /// @dev Opens the default position for the given test pair.
+    ///      Returns false (and logs) when the pair can't be used on the selected network.
+    function createAaveV3PositionOrSkip(uint256 _pairIdx, SmartWallet _wallet)
+        internal
+        returns (bool)
+    {
+        PositionParams memory params = defaultAaveV3PositionParams(_pairIdx);
 
         if (!isValidSupply(DEFAULT_AAVE_MARKET, params.collAddr, params.collAmount)) {
             console2.log("[AaveV3PositionCreator] Can't supply asset. Skipping pair...");
