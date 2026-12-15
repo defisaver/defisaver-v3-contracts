@@ -348,6 +348,20 @@ describe('Test direct actions encoding for sdk and foundry', () => {
             );
             expect(sdkEncoded).to.be.eq(foundryEncoded);
         });
+        it('Test aaveV3StoreRatioEncode', async () => {
+            const user = '0x0000000000000000000000000000000000000006';
+            const AaveV3StoreRatio = await hre.ethers.getContractFactory('AaveV3StoreRatio');
+            const sdkEncoded = new sdk.actions.aaveV3.AaveV3StoreRatioAction(
+                market,
+                user,
+            ).encodeForDsProxyCall()[1];
+
+            const foundryEncoded = AaveV3StoreRatio.interface.encodeFunctionData(
+                'executeActionDirect',
+                [await aaveV3Encode.storeRatio(market, user)],
+            );
+            expect(sdkEncoded).to.be.eq(foundryEncoded);
+        });
     });
 
     describe('Exchange', () => {

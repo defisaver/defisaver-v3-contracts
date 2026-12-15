@@ -16,6 +16,7 @@ import {
 import { DataTypes } from "../../../contracts/interfaces/protocols/aaveV3/DataTypes.sol";
 
 import { SmartWallet } from "../SmartWallet.sol";
+import { console2 } from "forge-std/console2.sol";
 
 /// @notice Contract for creating position on AaveV3 with default values for some common parameters
 /// @dev If more complex setup is needed, use AaveV3ExecuteActions directly
@@ -26,6 +27,32 @@ contract AaveV3PositionCreator is AaveV3ExecuteActions, AaveV3TestHelper, Common
     function setUp() public virtual override {
         pool = getLendingPool(DEFAULT_AAVE_MARKET);
         dataProvider = getDataProvider(DEFAULT_AAVE_MARKET);
+    }
+
+    /// @dev Opens a 100k coll / 40k debt position for the given test pair.
+    ///      Returns false (and logs) when the pair can't be used on the selected network.
+    function createAaveV3PositionOrSkip(uint256 _pairIdx, SmartWallet _wallet)
+        internal
+        returns (bool)
+    {
+        PositionParams memory params = PositionParams({
+            collAddr: testPairs[_pairIdx].supplyAsset,
+            collAmount: amountInUSDPrice(testPairs[_pairIdx].supplyAsset, 100_000),
+            debtAddr: testPairs[_pairIdx].borrowAsset,
+            debtAmount: amountInUSDPrice(testPairs[_pairIdx].borrowAsset, 40_000)
+        });
+
+        if (!isValidSupply(DEFAULT_AAVE_MARKET, params.collAddr, params.collAmount)) {
+            console2.log("[AaveV3PositionCreator] Can't supply asset. Skipping pair...");
+            return false;
+        }
+        if (!isValidBorrow(DEFAULT_AAVE_MARKET, params.debtAddr, params.debtAmount)) {
+            console2.log("[AaveV3PositionCreator] Can't borrow asset. Skipping pair...");
+            return false;
+        }
+
+        createAaveV3Position(params, _wallet);
+        return true;
     }
 
     function createAaveV3Position(PositionParams memory _params, SmartWallet _wallet) public {

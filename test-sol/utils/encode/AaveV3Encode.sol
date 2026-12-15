@@ -13,6 +13,7 @@ import { AaveV3ClaimRewards } from "../../../contracts/actions/aaveV3/AaveV3Clai
 import { AaveV3Payback } from "../../../contracts/actions/aaveV3/AaveV3Payback.sol";
 import { AaveV3ATokenPayback } from "../../../contracts/actions/aaveV3/AaveV3ATokenPayback.sol";
 import { AaveV3RatioCheck } from "../../../contracts/actions/checkers/AaveV3RatioCheck.sol";
+import { AaveV3StoreRatio } from "../../../contracts/actions/aaveV3/AaveV3StoreRatio.sol";
 import { GhoStake } from "../../../contracts/actions/aaveV3/GhoStake.sol";
 import { UmbrellaStake } from "../../../contracts/actions/aaveV3/umbrella/UmbrellaStake.sol";
 import { UmbrellaUnstake } from "../../../contracts/actions/aaveV3/umbrella/UmbrellaUnstake.sol";
@@ -209,6 +210,10 @@ library AaveV3Encode {
         });
 
         return abi.encode(params);
+    }
+
+    function storeRatio(address _market, address _user) public pure returns (bytes memory) {
+        return abi.encode(AaveV3StoreRatio.Params({ market: _market, user: _user }));
     }
 
     function ghoStake(address _from, address _to, uint256 _amount)
