@@ -7,6 +7,7 @@ import { SmartWallet } from "../SmartWallet.sol";
 
 import { AaveV3Supply } from "../../../contracts/actions/aaveV3/AaveV3Supply.sol";
 import { AaveV3Borrow } from "../../../contracts/actions/aaveV3/AaveV3Borrow.sol";
+import { AaveV3Payback } from "../../../contracts/actions/aaveV3/AaveV3Payback.sol";
 import { AaveV3Encode } from "../encode/AaveV3Encode.sol";
 
 contract AaveV3ExecuteActions is ExecuteActionsBase {
@@ -55,6 +56,32 @@ contract AaveV3ExecuteActions is ExecuteActionsBase {
             abi.encodeWithSelector(EXECUTE_ACTION_DIRECT_SELECTOR, paramsCalldata);
         address target = _useAddressFromDfsRegistry ? getAddr("AaveV3Borrow") : _contractAddress;
 
+        _wallet.execute(target, _calldata, 0);
+    }
+
+    function executeAaveV3Payback(
+        AaveV3Payback.Params memory _params,
+        address _debtToken,
+        SmartWallet _wallet,
+        bool _useAddressFromDfsRegistry,
+        address _contractAddress
+    ) public {
+        bytes memory paramsCalldata = AaveV3Encode.payback(
+            _params.amount,
+            _params.from,
+            _params.rateMode,
+            _params.assetId,
+            _params.useDefaultMarket,
+            _params.useOnBehalf,
+            _params.market,
+            _params.onBehalf
+        );
+        bytes memory _calldata =
+            abi.encodeWithSelector(EXECUTE_ACTION_DIRECT_SELECTOR, paramsCalldata);
+        address target = _useAddressFromDfsRegistry ? getAddr("AaveV3Payback") : _contractAddress;
+
+        give(_debtToken, _wallet.owner(), _params.amount);
+        _wallet.ownerApprove(_debtToken, _params.amount);
         _wallet.execute(target, _calldata, 0);
     }
 }

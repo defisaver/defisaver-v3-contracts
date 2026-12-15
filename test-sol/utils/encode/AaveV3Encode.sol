@@ -14,6 +14,9 @@ import { AaveV3Payback } from "../../../contracts/actions/aaveV3/AaveV3Payback.s
 import { AaveV3ATokenPayback } from "../../../contracts/actions/aaveV3/AaveV3ATokenPayback.sol";
 import { AaveV3RatioCheck } from "../../../contracts/actions/checkers/AaveV3RatioCheck.sol";
 import { AaveV3StoreRatio } from "../../../contracts/actions/aaveV3/AaveV3StoreRatio.sol";
+import {
+    AaveV3TsiOptimizedRatioCheck
+} from "../../../contracts/actions/checkers/AaveV3TsiOptimizedRatioCheck.sol";
 import { GhoStake } from "../../../contracts/actions/aaveV3/GhoStake.sol";
 import { UmbrellaStake } from "../../../contracts/actions/aaveV3/umbrella/UmbrellaStake.sol";
 import { UmbrellaUnstake } from "../../../contracts/actions/aaveV3/umbrella/UmbrellaUnstake.sol";
@@ -214,6 +217,22 @@ library AaveV3Encode {
 
     function storeRatio(address _market, address _user) public pure returns (bytes memory) {
         return abi.encode(AaveV3StoreRatio.Params({ market: _market, user: _user }));
+    }
+
+    function tsiOptimizedRatioCheck(
+        uint8 _ratioState,
+        uint256 _minimumRatio,
+        address _market,
+        address _user
+    ) public pure returns (bytes memory) {
+        return abi.encode(
+            AaveV3TsiOptimizedRatioCheck.Params({
+                ratioState: AaveV3TsiOptimizedRatioCheck.RatioState(_ratioState),
+                minimumRatio: _minimumRatio,
+                market: _market,
+                user: _user
+            })
+        );
     }
 
     function ghoStake(address _from, address _to, uint256 _amount)
