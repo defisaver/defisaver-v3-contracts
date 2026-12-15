@@ -16,6 +16,9 @@ import { PendleTokenRedeem } from "../../contracts/actions/pendle/PendleTokenRed
 import { CreateSub } from "../../contracts/actions/utils/CreateSub.sol";
 import { ToggleSub } from "../../contracts/actions/utils/ToggleSub.sol";
 import { UpdateSub } from "../../contracts/actions/utils/UpdateSub.sol";
+import {
+    StrategyExecutionAmountCheck
+} from "../../contracts/actions/checkers/StrategyExecutionAmountCheck.sol";
 import { StrategyModel } from "../../contracts/core/strategy/StrategyModel.sol";
 import { HandleAuth } from "../../contracts/actions/utils/HandleAuth.sol";
 import { SummerfiUnsub } from "../../contracts/actions/summerfi/SummerfiUnsub.sol";
@@ -300,6 +303,22 @@ contract ActionsUtils {
         returns (bytes memory params)
     {
         params = abi.encode(UpdateSub.Params({ subId: _subId, sub: _sub }));
+    }
+
+    function strategyExecutionAmountCheckEncode(
+        address _token,
+        uint256 _currentAmount,
+        uint256 _targetAmount,
+        uint256 _subId
+    ) public pure returns (bytes memory params) {
+        params = abi.encode(
+            StrategyExecutionAmountCheck.Params({
+                token: _token,
+                currentAmount: _currentAmount,
+                targetAmount: _targetAmount,
+                subId: _subId
+            })
+        );
     }
 
     function handleAuthEncode(bool _enableAuth) public pure returns (bytes memory params) {
