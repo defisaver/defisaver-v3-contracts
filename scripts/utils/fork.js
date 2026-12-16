@@ -11,6 +11,13 @@ const chainIds = {
     avalanche: 43114,
 };
 
+// FORK_ID can be either the whole vnet RPC URL or only the part after the domain
+const getForkRpcUrl = (network = 'mainnet') => {
+    const forkId = process.env.FORK_ID;
+    if (forkId?.startsWith('https://')) return forkId;
+    return `https://virtual.${network}.eu.rpc.tenderly.co/${forkId}`;
+};
+
 const createFork = async (network) => {
     try {
         const headers = {
@@ -63,11 +70,7 @@ const topUp = async (account, network = 'mainnet') => {
     };
 
     try {
-        await axios.post(
-            `https://virtual.${network}.eu.rpc.tenderly.co/${process.env.FORK_ID}`,
-            body,
-            { headers },
-        );
+        await axios.post(getForkRpcUrl(network), body, { headers });
     } catch (error) {
         console.error('Error:', error.response ? error.response.data : error.message);
     }
@@ -75,6 +78,7 @@ const topUp = async (account, network = 'mainnet') => {
 
 module.exports = {
     createFork,
+    getForkRpcUrl,
     topUp,
     chainIds,
 };

@@ -6,6 +6,7 @@ require('dotenv-safe').config({
 });
 
 const ethers = require('ethers');
+const { getForkRpcUrl } = require('./utils/fork');
 
 const PAYLOADS_CONTROLLER = '0xdAbad81aF85554E9ae636395611C58F7eC1aAEc5';
 const MAINNET_CHAIN_ID = 1;
@@ -144,7 +145,7 @@ async function main() {
     }
 
     const payloadId = parsePayloadId(process.argv[2]);
-    const rpcUrl = `https://virtual.mainnet.eu.rpc.tenderly.co/${process.env.FORK_ID}`;
+    const rpcUrl = getForkRpcUrl('mainnet');
     const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
     const network = await provider.getNetwork();
 

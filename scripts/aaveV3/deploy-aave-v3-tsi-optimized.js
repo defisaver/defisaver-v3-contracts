@@ -10,21 +10,12 @@
  *
  * Usage (FORK_ID in .env, new vnet: `node cmd/tenderly-cli.js createFork -n <network>`):
  *   npx hardhat run scripts/aaveV3/deploy-aave-v3-tsi-optimized.js --network fork
+ * FORK_ID is the whole vnet RPC URL or only the part after the domain.
  */
 const hre = require('hardhat');
 const { topUp } = require('../utils/fork');
-const {
-    getOwnerAddr,
-    redeploy,
-    openStrategyAndBundleStorage,
-    isNetworkFork,
-    network,
-} = require('../../test/utils/utils');
-const {
-    addBotCaller,
-    createStrategy,
-    createBundle,
-} = require('../../test/strategies/utils/utils-strategies');
+const { getOwnerAddr, redeploy, isNetworkFork, network } = require('../../test/utils/utils');
+const { addBotCaller } = require('../../test/strategies/utils/utils-strategies');
 const {
     createAaveV3GenericTsiOptimizedBoostOnPriceStrategy,
     createAaveV3GenericFLTsiOptimizedBoostOnPriceStrategy,
@@ -51,6 +42,26 @@ const L2_BOTS = [
     '0x61fe1bdcd91E8612a916f86bA50a3EDF3E5654c4',
     '0xC561281982c3042376eB8242d6A78Ab18062674F',
 ];
+
+// the storages are not in the registry, so their addresses are set here
+const STORAGES = {
+    mainnet: {
+        strategy: '0xF52551F95ec4A2B4299DcC42fbbc576718Dbf933',
+        bundle: '0x223c6aDE533851Df03219f6E3D8B763Bd47f84cf',
+    },
+    arbitrum: {
+        strategy: '0x6aeA695fcd0655650323e9dc5f80Ac0b15A91Da2',
+        bundle: '0x8332F2a50A9a6C85a476e1ea33031681291cB694',
+    },
+    base: {
+        strategy: '0x3Ca96CebC7779Ee86685c67c999d0f03158Ee9cA',
+        bundle: '0x6AB90ff536f0E2a880DbCdef1bB665C2acC0eDdC',
+    },
+    optimism: {
+        strategy: '0xDdDE69c3Fd246D9D62f9712c814b333728f113A4',
+        bundle: '0xc98C5312829006b2D4bBd47162d49B1aa6C275Ab',
+    },
+};
 
 // StrategyExecutionAmountStorage has to be registered before UpdateSub / ToggleSub are used
 const CONTRACTS_TO_DEPLOY = [
@@ -97,14 +108,28 @@ async function main() {
     }
 
     // 3. strategies, must be one-time (continuous = false) to allow partial execution
-    await openStrategyAndBundleStorage(true);
+    const strategyStorage = await hre.ethers.getContractAt(
+        'StrategyStorage',
+        STORAGES[network].strategy,
+    );
+    const bundleStorage = await hre.ethers.getContractAt('BundleStorage', STORAGES[network].bundle);
+    const owner = hre.ethers.provider.getSigner(getOwnerAddr());
+    await (await strategyStorage.connect(owner).changeEditPermission(true)).wait();
+    await (await bundleStorage.connect(owner).changeEditPermission(true)).wait();
+
     const strategyIds = [];
     for (const strategy of strategies) {
-        strategyIds.push(await createStrategy(...strategy, false));
+        const tx = await strategyStorage.createStrategy(...strategy, false, { gasLimit: 5000000 });
+        await tx.wait();
+        strategyIds.push((await strategyStorage.getStrategyCount()).sub(1).toString());
     }
     const [boostId, flBoostId, repayId, flRepayId] = strategyIds;
 
     // 4. bundles, order: SW boost, SW repay, EOA boost, EOA repay
+    const createBundle = async (ids) => {
+        await (await bundleStorage.createBundle(ids, { gasLimit: 5000000 })).wait();
+        return (await bundleStorage.getBundleCount()).sub(1).toString();
+    };
     const bundleIds = {};
     for (const walletType of ['SW', 'EOA']) {
         bundleIds[`${walletType} boost`] = await createBundle([boostId, flBoostId]);
