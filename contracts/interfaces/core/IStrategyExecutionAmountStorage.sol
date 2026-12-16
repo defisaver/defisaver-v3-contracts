@@ -3,12 +3,10 @@
 pragma solidity =0.8.24;
 
 interface IStrategyExecutionAmountStorage {
-    /// @param wallet Sub owner wallet which created the state, zero if there is no state.
     /// @param token Token whose executed amount is tracked.
     /// @param executedAmount Amount executed so far.
     /// @param targetAmount Total amount to be executed across all executions.
     struct AmountState {
-        address wallet;
         address token;
         uint256 executedAmount;
         uint256 targetAmount;

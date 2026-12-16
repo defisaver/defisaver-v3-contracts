@@ -61,7 +61,7 @@ contract StrategyExecutionAmountStorage is IStrategyExecutionAmountStorage, Core
 
         bool isLastExecution = _isLastExecution(_subId);
         AmountState memory currentState = subAmountState[_subId];
-        bool isInitialized = currentState.wallet == msg.sender;
+        bool isInitialized = currentState.targetAmount != 0;
 
         if (!isInitialized) {
             if (_currentAmount > _targetAmount) {
@@ -71,13 +71,9 @@ contract StrategyExecutionAmountStorage is IStrategyExecutionAmountStorage, Core
             if (isLastExecution) return _currentAmount;
 
             subAmountState[_subId] = AmountState({
-                wallet: msg.sender,
-                token: _token,
-                executedAmount: _currentAmount,
-                targetAmount: _targetAmount
+                token: _token, executedAmount: _currentAmount, targetAmount: _targetAmount
             });
             emit AmountStateSet(_subId, msg.sender, _currentAmount, _targetAmount, _token);
-
             return _currentAmount;
         }
 
@@ -110,24 +106,23 @@ contract StrategyExecutionAmountStorage is IStrategyExecutionAmountStorage, Core
     }
 
     /// @notice Only sub owner or admin vault owner can clear the amount state.
-    /// @dev Reverts if the caller is not the sub owner or the admin vault owner.
-    /// @dev If there is no amount state for the subscription, this function is a no-op.
+    /// @dev If there is no amount state for the subscription, this function is a no-op, whoever the caller is.
+    /// @dev Otherwise reverts if the caller is not the sub owner or the admin vault owner.
     /// @param _subId Subscription to clear the amount state for.
     function clearAmountState(uint256 _subId) external {
+        if (subAmountState[_subId].targetAmount == 0) return;
+
         StrategyModel.StoredSubData memory subData = ISubStorage(SUB_STORAGE_ADDR).getSub(_subId);
         if (address(subData.walletAddr) != msg.sender && msg.sender != adminVault.owner()) {
             revert NotAuthorized(_subId, msg.sender);
         }
 
-        address stateWallet = subAmountState[_subId].wallet;
-        if (stateWallet == address(0)) return;
-
         delete subAmountState[_subId];
-        emit AmountStateCleared(_subId, stateWallet, msg.sender);
+        emit AmountStateCleared(_subId, address(subData.walletAddr), msg.sender);
     }
 
     /// @notice Returns the amount state of a subscription.
-    /// @dev A zero wallet means there is no amount state for the subscription.
+    /// @dev A zero target amount means there is no amount state for the subscription.
     /// @param _subId Subscription whose amount state is requested.
     /// @return AmountState of the subscription.
     function getAmountState(uint256 _subId) external view returns (AmountState memory) {

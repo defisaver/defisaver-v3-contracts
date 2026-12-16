@@ -91,14 +91,14 @@ contract TestToggleSub is SubActionsBase {
     function test_should_revert_when_toggling_sub_of_another_owner() public {
         SmartWallet otherWallet = new SmartWallet(alice);
 
-        // StrategyExecutionAmountStorage::NotAuthorized
+        // SubStorage::SenderNotSubOwnerError
         vm.expectRevert();
         _toggle(otherWallet, subId, false, false);
         assertTrue(subStorage.getSub(subId).isEnabled, "sub must stay untouched");
 
         _toggle(wallet, subId, false, false);
 
-        // StrategyExecutionAmountStorage::NotAuthorized
+        // SubStorage::SenderNotSubOwnerError
         vm.expectRevert();
         _toggle(otherWallet, subId, true, false);
         assertFalse(subStorage.getSub(subId).isEnabled, "sub must stay untouched");
@@ -108,15 +108,14 @@ contract TestToggleSub is SubActionsBase {
     ///      wallet. Called directly, msg.sender stays the action itself, so it is rejected. No wallet
     ///      swallows the revert data here, so the exact errors can be matched.
     function test_should_revert_with_exact_errors_when_called_without_a_wallet() public {
+        // There is no amount state to clear, so the call is only rejected by SubStorage.
         vm.expectRevert(
-            abi.encodeWithSelector(
-                IStrategyExecutionAmountStorage.NotAuthorized.selector, subId, address(cut)
-            )
+            abi.encodeWithSelector(SubStorage.SenderNotSubOwnerError.selector, address(cut), subId)
         );
         cut.executeActionDirect(toggleSubEncode(subId, false));
 
         // When the sub is in partial execution the partial execution storage rejects the call
-        // first. Its error has the same signature as the amount storage one.
+        // before SubStorage is reached.
         _startExecution(subId);
 
         vm.expectRevert(
@@ -127,8 +126,8 @@ contract TestToggleSub is SubActionsBase {
         cut.executeActionDirect(toggleSubEncode(subId, false));
     }
 
-    /// @dev The amount storage reads the sub before comparing the owner, so an id past the end
-    ///      of the array panics with an out-of-bounds access instead of NotAuthorized.
+    /// @dev SubStorage reads the sub before comparing the owner, so an id past the end
+    ///      of the array panics with an out-of-bounds access instead of SenderNotSubOwnerError.
     function test_should_panic_on_non_existent_sub() public {
         uint256 nonExistentSubId = subStorage.getSubsCount();
 

@@ -118,12 +118,13 @@ contract SubActionsBase is ActionsUtils, RegistryUtils, BaseTest {
 
     function _assertAmountCleared(uint256 _subId) internal view {
         assertEq(
-            amountStorage.getAmountState(_subId).wallet, address(0), "amount state must be cleared"
+            amountStorage.getAmountState(_subId).targetAmount, 0, "target amount must be cleared"
         );
         assertEq(
             amountStorage.getAmountState(_subId).executedAmount,
             0,
             "executed amount must be cleared"
         );
+        assertEq(amountStorage.getAmountState(_subId).token, address(0), "token must be cleared");
     }
 }

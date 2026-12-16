@@ -217,7 +217,6 @@ const runTsiOptimizedBoostTests = () => {
 
                 expect(storedSub.isEnabled).to.be.eq(isPartial);
                 expect(partialExecutionWallet).to.be.eq(isPartial ? proxy.address : nullAddress);
-                expect(amountState.wallet).to.be.eq(isPartial ? proxy.address : nullAddress);
                 expect(amountState.executedAmount).to.be.eq(isPartial ? executedAmount : 0);
                 expect(amountState.targetAmount).to.be.eq(isPartial ? targetAmount : 0);
                 expect(amountState.token.toLowerCase()).to.be.eq(

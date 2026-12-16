@@ -336,7 +336,6 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
 
         IStrategyExecutionAmountStorage.AmountState memory otherState =
             cut.getAmountState(OTHER_SUB_ID);
-        assertEq(otherState.wallet, otherOwner);
         assertEq(otherState.token, OTHER_TOKEN);
         assertEq(otherState.executedAmount, 1);
         assertEq(otherState.targetAmount, 2);
@@ -432,7 +431,6 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
 
     function _assertState(uint256 _subId, uint256 _executedAmount) internal view {
         IStrategyExecutionAmountStorage.AmountState memory state = cut.getAmountState(_subId);
-        assertEq(state.wallet, subOwnerWallet);
         assertEq(state.token, TOKEN);
         assertEq(state.executedAmount, _executedAmount);
         assertEq(state.targetAmount, TARGET);
@@ -440,7 +438,6 @@ contract TestCore_StrategyExecutionAmountStorage is BaseTest, RegistryUtils {
 
     function _assertStateEmpty(uint256 _subId) internal view {
         IStrategyExecutionAmountStorage.AmountState memory state = cut.getAmountState(_subId);
-        assertEq(state.wallet, address(0));
         assertEq(state.token, address(0));
         assertEq(state.executedAmount, 0);
         assertEq(state.targetAmount, 0);
