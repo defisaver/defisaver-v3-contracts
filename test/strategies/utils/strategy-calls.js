@@ -449,8 +449,7 @@ const callMcdRepayCompositeStrategy = async (
     subId,
     strategySub,
     joinAddr,
-    collAsset,
-    repayAmount,
+    exchangeOrder,
 ) => {
     const triggerCallData = [];
     const actionsCallData = [];
@@ -465,7 +464,7 @@ const callMcdRepayCompositeStrategy = async (
         0,
         0,
         0,
-        await formatMockExchangeObj(collAsset, getAssetInfo('DAI'), repayAmount),
+        exchangeOrder,
     );
 
     actionsCallData.push(repayCompositeAction.encodeForRecipe()[0]);
@@ -498,8 +497,7 @@ const callMcdFLRepayCompositeStrategy = async (
     subId,
     strategySub,
     joinAddr,
-    collAsset,
-    repayAmount,
+    exchangeOrder,
     flAddr,
 ) => {
     const triggerCallData = [];
@@ -507,8 +505,9 @@ const callMcdFLRepayCompositeStrategy = async (
 
     const repayGasCost = 800000; // .8 mil gas
 
+    const [collateral, , repayAmount] = exchangeOrder;
     let flashLoanAction = new dfs.actions.flashloan.BalancerFlashLoanAction(
-        [collAsset.address],
+        [collateral],
         [repayAmount],
         nullAddress,
         [],
@@ -524,7 +523,7 @@ const callMcdFLRepayCompositeStrategy = async (
         0,
         0,
         0,
-        await formatMockExchangeObj(collAsset, getAssetInfo('DAI'), repayAmount),
+        exchangeOrder,
     );
 
     actionsCallData.push(flashLoanAction.encodeForRecipe()[0]);
@@ -558,8 +557,7 @@ const callMcdBoostCompositeStrategy = async (
     subId,
     strategySub,
     joinAddr,
-    collAsset,
-    boostAmount,
+    exchangeOrder,
 ) => {
     const triggerCallData = [];
     const actionsCallData = [];
@@ -574,7 +572,7 @@ const callMcdBoostCompositeStrategy = async (
         0,
         0,
         0,
-        await formatMockExchangeObj(getAssetInfo('DAI'), collAsset, boostAmount),
+        exchangeOrder,
     );
 
     actionsCallData.push(boostCompositeAction.encodeForRecipe()[0]);
@@ -608,8 +606,7 @@ const callMcdFLBoostCompositeStrategy = async (
     subId,
     strategySub,
     joinAddr,
-    collAsset,
-    boostAmount,
+    exchangeOrder,
     flAddr,
 ) => {
     const triggerCallData = [];
@@ -617,6 +614,7 @@ const callMcdFLBoostCompositeStrategy = async (
 
     const boostGasCost = 800000; // .8 mil gas
 
+    const boostAmount = exchangeOrder[2];
     let flashLoanAction = new dfs.actions.flashloan.MakerFlashLoanAction(
         boostAmount,
         nullAddress,
@@ -633,7 +631,7 @@ const callMcdFLBoostCompositeStrategy = async (
         0, // flAmount is injected
         0,
         0,
-        await formatMockExchangeObj(getAssetInfo('DAI'), collAsset, boostAmount),
+        exchangeOrder,
     );
 
     actionsCallData.push(flashLoanAction.encodeForRecipe()[0]);

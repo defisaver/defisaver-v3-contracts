@@ -70,6 +70,8 @@ const sendContractsToTenderly = async (formattedContractsToSend) => {
 };
 
 const getFormattedContractsWithHistoryIncluded = (contract, networkId) => {
+    if (contract.name === 'KyberInputScalingHelper') return [];
+
     const formattedContracts = [];
 
     formattedContracts.push({
@@ -113,6 +115,10 @@ const sync = async (idOrNameOrAddress, options) => {
 
     const networkId = getNetworkId(network);
     const formattedContractsToSend = getFormattedContractsWithHistoryIncluded(found, networkId);
+    if (formattedContractsToSend.length === 0) {
+        console.log(`Skipping ${found.name} during Tenderly sync`);
+        return;
+    }
     console.log('Sending contract(s) to Tenderly...');
     await sendContractsToTenderly(formattedContractsToSend);
 };
