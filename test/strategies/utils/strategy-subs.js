@@ -355,6 +355,57 @@ const subAaveV3LeverageManagementOnPriceGeneric = async (
     return { subId, strategySub };
 };
 
+// TsiOptimized boost / repay on price. automation-sdk has no encoder for this subData yet, the trigger
+// data is the same as for the generic leverage management on price
+const subAaveV3TsiOptimizedOnPriceGeneric = async (
+    proxy,
+    {
+        bundleId,
+        triggerPrice,
+        priceState,
+        collAsset,
+        collAssetId,
+        debtAsset,
+        debtAssetId,
+        marketAddr,
+        user,
+        ratioState,
+        minimumRatio,
+        targetAmount,
+        minPrice,
+        maxPrice,
+        tsi,
+        slippage,
+    },
+) => {
+    const triggerData = await automationSdk.triggerService.aaveV3QuotePriceTrigger.encode(
+        collAsset,
+        debtAsset,
+        triggerPrice,
+        priceState,
+    );
+    const subData = [
+        ['address', collAsset],
+        ['uint16', collAssetId],
+        ['address', debtAsset],
+        ['uint16', debtAssetId],
+        ['address', marketAddr],
+        ['address', user],
+        ['uint8', ratioState],
+        ['uint256', minimumRatio],
+        ['uint256', targetAmount],
+        ['uint256', minPrice],
+        ['uint256', maxPrice],
+        ['uint256', tsi],
+        ['uint256', slippage],
+    ].map(([type, value]) => hre.ethers.utils.defaultAbiCoder.encode([type], [value]));
+
+    const strategySub = [bundleId, true, triggerData, subData];
+
+    const subId = await subToStrategy(proxy, strategySub);
+    return { subId, strategySub };
+};
+
 const subAaveV3CloseGeneric = async (
     proxy,
     user,
@@ -1620,6 +1671,7 @@ module.exports = {
     subAaveV3AutomationStrategy,
     subAaveV3LeverageManagementGeneric,
     subAaveV3LeverageManagementOnPriceGeneric,
+    subAaveV3TsiOptimizedOnPriceGeneric,
     subAaveV3CloseGeneric,
     subAaveV3TsiOptimizedCloseGeneric,
     subCompV2AutomationStrategy,
