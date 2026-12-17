@@ -8,8 +8,11 @@ import { AaveV3RatioHelper } from "../aaveV3/helpers/AaveV3RatioHelper.sol";
 
 /// @title AaveV3TsiOptimizedRatioCheck
 /// @notice Checks that the ratio of the Aave V3 position moved in the right direction after strategy execution.
-/// @notice Also checks that the ratio is not below the minimum ratio to prevent sub being executed too close to liquidation
+/// @notice On boost, also checks that the ratio is not below the minimum ratio to prevent sub being executed too close to liquidation.
 /// @notice The start ratio has to be stored beforehand with the AaveV3StoreRatio action.
+/// @dev Aave V3 returns ratio 0 for a debt free position, which is treated as the highest possible ratio when comparing.
+/// @dev Reverts with BadAfterRatio(startRatio, currRatio) if the ratio moved in the wrong direction,
+///      or with BadAfterRatio(minimumRatio, currRatio) if the minimum ratio is crossed on boost.
 contract AaveV3TsiOptimizedRatioCheck is ActionBase, AaveV3RatioHelper {
     TransientStorageCancun public constant tempStorage =
         TransientStorageCancun(TRANSIENT_STORAGE_CANCUN);
@@ -22,9 +25,9 @@ contract AaveV3TsiOptimizedRatioCheck is ActionBase, AaveV3RatioHelper {
     }
 
     /// @param ratioState State of the ratio (IN_BOOST or IN_REPAY)
-    /// @param minimumRatio Minimum ratio that can not be crossed because it is too close to liquidation. The ratio is scaled by 1e18.
+    /// @param minimumRatio Minimum ratio that can not be crossed because it is too close to liquidation. Only checked on boost. The ratio is scaled by 1e18.
     /// @param market Address of the market.
-    /// @param user Address of the user.
+    /// @param user Address of the user. Defaults to the user's wallet if not provided.
     struct Params {
         RatioState ratioState;
         uint256 minimumRatio;

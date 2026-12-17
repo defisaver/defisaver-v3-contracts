@@ -9,6 +9,9 @@ import {
 import { ActionBase } from "../ActionBase.sol";
 
 /// @title Action to check that the current Aave V3 oracle price is inside the allowed range.
+/// @notice The price of the base token in the quote token is calculated from the prices in the Aave oracle of the market.
+/// @notice Reverts with PriceOutOfRange if the price is below the min price or above the max price, both bounds are inclusive.
+/// @dev Returns the current price, scaled by 1e18.
 contract AaveV3PriceRangeCheck is ActionBase {
     error PriceOutOfRange(uint256 currPrice, uint256 minPrice, uint256 maxPrice);
 
@@ -71,7 +74,11 @@ contract AaveV3PriceRangeCheck is ActionBase {
         inputData = abi.decode(_callData, (Params));
     }
 
-    /// @dev Current price of the base token in quote token, scaled by 1e18.
+    /// @dev Calculated from the oracle prices of both tokens, rounded down.
+    /// @param _market Address of the PoolAddressesProvider of the market whose oracle is used.
+    /// @param _baseToken Token which is quoted.
+    /// @param _quoteToken Token in which the price is expressed.
+    /// @return Current price of the base token in quote token, scaled by 1e18.
     function _getPrice(address _market, address _baseToken, address _quoteToken)
         internal
         view
