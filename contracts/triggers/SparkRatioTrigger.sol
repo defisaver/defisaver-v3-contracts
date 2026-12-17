@@ -31,12 +31,16 @@ contract SparkRatioTrigger is ITrigger, AdminAuth, SparkRatioHelper, TriggerHelp
     function isTriggered(bytes memory, bytes memory _subData) external override returns (bool) {
         SubParams memory triggerSubData = parseSubInputs(_subData);
 
-        uint256 currRatio =
-            getSafetyRatioWithLtvZeroFallback(triggerSubData.market, triggerSubData.user);
+        (uint256 currRatio, uint256 repayRatio) =
+            _getAutomationRatios(triggerSubData.market, triggerSubData.user);
 
         if (currRatio == 0) return false;
 
-        tempStorage.setBytes32("SPARK_RATIO", bytes32(currRatio));
+        // Compare the subscription threshold as before, but record the unfloored
+        // starting ratio for the matching repay checker.
+        uint256 startRatio =
+            RatioState(triggerSubData.state) == RatioState.UNDER ? repayRatio : currRatio;
+        tempStorage.setBytes32("SPARK_RATIO", bytes32(startRatio));
 
         if (RatioState(triggerSubData.state) == RatioState.OVER) {
             if (currRatio > triggerSubData.ratio) return true;
