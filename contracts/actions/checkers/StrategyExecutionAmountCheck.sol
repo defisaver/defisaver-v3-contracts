@@ -13,6 +13,8 @@ import { DFSIds } from "../../utils/DFSIds.sol";
 /// @notice Reverts if the executed amount would exceed the target amount, or if the token or target amount changed between executions.
 /// @notice The state is kept in StrategyExecutionAmountStorage and is cleared on the last execution.
 /// @dev Returns the total executed amount, including the current execution.
+/// @dev The current amount and sub ID are sent by the backend and are not verified against what the recipe executes.
+/// @dev Not expected to work with continuous strategies.
 contract StrategyExecutionAmountCheck is ActionBase {
     /// @param token Token whose executed amount is tracked. Always the source token of the sub.
     /// @param currentAmount Amount executed in the current execution.
