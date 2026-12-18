@@ -1816,7 +1816,6 @@ const generateIds = () => {
     files.push('/FLAaveV3.sol');
     files.push('/FLAaveV3WithFee.sol');
     files.push('/FLAaveV2.sol');
-    files.push('/FLMaker.sol');
     files.push('/FLBalancer.sol');
     files.push('/BalancerV2Supply.sol');
     files.push('/BalancerV2Withdraw.sol');

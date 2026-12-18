@@ -815,61 +815,82 @@ const mcdMerge = async (proxy, srcVaultId, destVaultId) => {
     return tx;
 };
 
-// TODO: change to recipe
-const mcdFLRepayComposite = async (proxy, vaultId, joinAddr, gasUsed, exchangeParams) => {
-    const repayCompositeAction = new dfs.actions.maker.MakerFLRepayCompositeAction(
+const executeMcdComposite = async (
+    proxy,
+    Action,
+    vaultId,
+    joinAddr,
+    gasUsed,
+    exchangeParams,
+    loan,
+) => {
+    const flAddr = loan ? await getAddrFromRegistry('FLAction') : nullAddress;
+    const action = new Action(
         vaultId,
         joinAddr,
         gasUsed,
+        flAddr,
+        loan ? '$1' : 0,
+        0,
+        0,
         exchangeParams,
     );
 
-    const functionData = repayCompositeAction.encodeForDsProxyCall()[1];
+    if (loan) {
+        const recipe = new dfs.Recipe(action.name + 'FlashLoan', [
+            new dfs.actions.flashloan.FLAction(loan),
+            action,
+        ]);
+        return executeAction('RecipeExecutor', recipe.encodeForDsProxyCall()[1], proxy);
+    }
 
-    const tx = await executeAction('McdFLRepayComposite', functionData, proxy);
-    return tx;
+    return executeAction(action.name, action.encodeForDsProxyCall()[1], proxy);
 };
 
-const mcdRepayComposite = async (proxy, vaultId, joinAddr, gasUsed, exchangeParams) => {
-    const repayCompositeAction = new dfs.actions.maker.MakerRepayCompositeAction(
+const mcdRepayComposite = (
+    proxy,
+    vaultId,
+    joinAddr,
+    gasUsed,
+    exchangeParams,
+    flashLoan = false,
+) => {
+    const [collateral, , amount] = exchangeParams;
+    const loan = flashLoan
+        ? new dfs.actions.flashloan.BalancerFlashLoanAction([collateral], [amount], nullAddress, [])
+        : undefined;
+    return executeMcdComposite(
+        proxy,
+        dfs.actions.maker.MakerRepayCompositeAction,
         vaultId,
         joinAddr,
         gasUsed,
         exchangeParams,
+        loan,
     );
-
-    const functionData = repayCompositeAction.encodeForDsProxyCall()[1];
-
-    const tx = await executeAction('McdRepayComposite', functionData, proxy);
-    return tx;
 };
 
-const mcdFLBoostComposite = async (proxy, vaultId, joinAddr, gasUsed, exchangeParams) => {
-    const boostCompositeAction = new dfs.actions.maker.MakerFLBoostCompositeAction(
+const mcdBoostComposite = (
+    proxy,
+    vaultId,
+    joinAddr,
+    gasUsed,
+    exchangeParams,
+    flashLoan = false,
+) => {
+    const amount = exchangeParams[2];
+    const loan = flashLoan
+        ? new dfs.actions.flashloan.MakerFlashLoanAction(amount, nullAddress, [])
+        : undefined;
+    return executeMcdComposite(
+        proxy,
+        dfs.actions.maker.MakerBoostCompositeAction,
         vaultId,
         joinAddr,
         gasUsed,
         exchangeParams,
+        loan,
     );
-
-    const functionData = boostCompositeAction.encodeForDsProxyCall()[1];
-
-    const tx = await executeAction('McdFLBoostComposite', functionData, proxy);
-    return tx;
-};
-
-const mcdBoostComposite = async (proxy, vaultId, joinAddr, gasUsed, exchangeParams) => {
-    const boostCompositeAction = new dfs.actions.maker.MakerBoostCompositeAction(
-        vaultId,
-        joinAddr,
-        gasUsed,
-        exchangeParams,
-    );
-
-    const functionData = boostCompositeAction.encodeForDsProxyCall()[1];
-
-    const tx = await executeAction('McdBoostComposite', functionData, proxy);
-    return tx;
 };
 
 const mcdDsrDeposit = async (proxy, amount, from) => {
@@ -3985,9 +4006,7 @@ module.exports = {
     chickenRedeem,
     transferNFT,
 
-    mcdFLRepayComposite,
     mcdRepayComposite,
-    mcdFLBoostComposite,
     mcdBoostComposite,
     mcdDsrDeposit,
     mcdDsrWithdraw,

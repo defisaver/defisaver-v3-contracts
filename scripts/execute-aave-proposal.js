@@ -5,11 +5,17 @@ require('dotenv-safe').config({
     example: path.resolve(__dirname, '../.env.example'),
 });
 
+const { parseArgs } = require('util');
 const ethers = require('ethers');
-const { getForkRpcUrl } = require('./utils/fork');
+const { chainIds, getForkRpcUrl } = require('./utils/fork');
 
-const PAYLOADS_CONTROLLER = '0xdAbad81aF85554E9ae636395611C58F7eC1aAEc5';
-const MAINNET_CHAIN_ID = 1;
+const GOVERNANCE = '0x9AEE0B04504CeF83A65AC3f0e838D0593BCb2BC7';
+// The 14 static fields preceding payloads in Governance V3 are unused here.
+const GOVERNANCE_ABI = [
+    'function getProposal(uint256 id) view returns (tuple(bytes32[14] metadata, tuple(uint256 chainId, uint8 accessLevel, address controller, uint40 payloadId)[] payloads))',
+];
+const MAINNET_CONTROLLER = '0xdAbad81aF85554E9ae636395611C58F7eC1aAEc5';
+
 const IMPERSONATED_ACCOUNT_BALANCE = ethers.utils.parseEther('100');
 const MAX_UINT40 = ethers.BigNumber.from(2).pow(40).sub(1);
 
@@ -66,13 +72,14 @@ async function fundAccount(provider, account) {
     ]);
 }
 
-async function sendTransactionAs(provider, from, data, label) {
+async function sendTransactionAs(controller, from, data, label) {
+    const { provider } = controller;
     await fundAccount(provider, from);
 
     const txHash = await provider.send('eth_sendTransaction', [
         {
             from,
-            to: PAYLOADS_CONTROLLER,
+            to: controller.address,
             data,
         },
     ]);
@@ -105,7 +112,7 @@ async function queuePayload(provider, controller, payloadId, payload) {
         message,
     ]);
 
-    await sendTransactionAs(provider, crossChainController, data, 'Queue');
+    await sendTransactionAs(controller, crossChainController, data, 'Queue');
 
     const queuedPayload = await controller.getPayloadById(payloadId);
     if (getState(queuedPayload) !== PAYLOAD_STATE.Queued) {
@@ -135,28 +142,78 @@ async function advanceToExecutionTime(provider, payload) {
     console.log(`Advanced fork time by ${seconds} seconds.`);
 }
 
-async function main() {
-    if (process.argv.length !== 3) {
-        throw new Error('Usage: node ./scripts/execute-aave-proposal.js <payload-id>');
+async function resolvePayload(proposalId, chainId) {
+    if (!/^\d+$/.test(proposalId) || !process.env.ETHEREUM_NODE) {
+        throw new Error('A numeric proposal ID and ETHEREUM_NODE are required.');
     }
+    const ethereum = new ethers.providers.JsonRpcProvider(process.env.ETHEREUM_NODE);
+    if ((await ethereum.getNetwork()).chainId !== chainIds.mainnet) {
+        throw new Error('ETHEREUM_NODE must point to Ethereum mainnet.');
+    }
+    const governance = new ethers.Contract(GOVERNANCE, GOVERNANCE_ABI, ethereum);
+    const { payloads } = await governance.getProposal(proposalId);
+    const matches = payloads.filter((item) => item.chainId.eq(chainId));
+    if (matches.length !== 1) {
+        throw new Error(
+            `Proposal ${proposalId} has ${matches.length} payloads for chain ${chainId}. Expected one.`,
+        );
+    }
+    return matches[0];
+}
 
+// node scripts/execute-aave-proposal.js 514
+// node scripts/execute-aave-proposal.js --proposal 553 --network linea [--check]
+// For networks outside utils/fork.js, also supply --chain-id <id>.
+async function main() {
+    const { values, positionals } = parseArgs({
+        allowPositionals: true,
+        options: {
+            proposal: { type: 'string' },
+            network: { type: 'string', default: 'mainnet' },
+            'chain-id': { type: 'string' },
+            check: { type: 'boolean' },
+        },
+    });
+    const { network, proposal } = values;
+    const knownId = chainIds[network];
+    const chainId = Number(values['chain-id'] ?? knownId);
+    if (
+        !/^[a-z0-9-]+$/.test(network) ||
+        !Number.isSafeInteger(chainId) ||
+        chainId < 1 ||
+        (knownId && knownId !== chainId)
+    ) {
+        throw new Error('Invalid network or chain ID. Provide --chain-id for unlisted networks.');
+    }
+    if (
+        proposal === undefined
+            ? positionals.length !== 1 || chainId !== 1
+            : positionals.length !== 0
+    ) {
+        throw new Error('Use <mainnet-payload-id> or --proposal <id> --network <network>.');
+    }
     if (!process.env.FORK_ID) {
         throw new Error('FORK_ID is missing from .env.');
     }
 
-    const payloadId = parsePayloadId(process.argv[2]);
-    const rpcUrl = getForkRpcUrl('mainnet');
+    const rpcUrl = getForkRpcUrl(network);
     const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
-    const network = await provider.getNetwork();
-
-    if (network.chainId !== MAINNET_CHAIN_ID) {
-        throw new Error(`Expected Ethereum mainnet chain ID 1, received ${network.chainId}.`);
+    const fork = await provider.getNetwork();
+    if (fork.chainId !== chainId) {
+        throw new Error(`Expected ${network} chain ID ${chainId}, received ${fork.chainId}.`);
     }
 
-    const controller = new ethers.Contract(PAYLOADS_CONTROLLER, PAYLOADS_CONTROLLER_ABI, provider);
+    const { controller: address, payloadId } =
+        proposal === undefined
+            ? { controller: MAINNET_CONTROLLER, payloadId: parsePayloadId(positionals[0]) }
+            : await resolvePayload(proposal, chainId);
+    console.log(`Tenderly ${network} (${chainId}), controller ${address}`);
+    const controller = new ethers.Contract(address, PAYLOADS_CONTROLLER_ABI, provider);
     let payload = await controller.getPayloadById(payloadId);
     const initialState = getState(payload);
     printState(payloadId, payload);
+
+    if (values.check) return;
 
     if (initialState === PAYLOAD_STATE.Executed) {
         console.log('No work needed.');
@@ -176,7 +233,9 @@ async function main() {
     await advanceToExecutionTime(provider, payload);
 
     const executeData = controller.interface.encodeFunctionData('executePayload', [payloadId]);
-    await sendTransactionAs(provider, payload.creator, executeData, 'Execute');
+    // Execution is permissionless. Keep the creator's fork balance untouched.
+    const executor = ethers.Wallet.createRandom().address;
+    await sendTransactionAs(controller, executor, executeData, 'Execute');
 
     const executedPayload = await controller.getPayloadById(payloadId);
     if (getState(executedPayload) !== PAYLOAD_STATE.Executed) {
@@ -196,6 +255,9 @@ main().catch((error) => {
         error.message ||
         String(error);
 
-    console.error(`Error: ${message}`);
+    const safeMessage = [process.env.FORK_ID, process.env.ETHEREUM_NODE]
+        .filter(Boolean)
+        .reduce((result, secret) => result.split(secret).join('[redacted]'), String(message));
+    console.error(`Error: ${safeMessage}`);
     process.exitCode = 1;
 });
