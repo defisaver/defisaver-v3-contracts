@@ -53,6 +53,6 @@ interface IStrategyExecutionAmountStorage {
         uint256 _currentAmount,
         uint256 _targetAmount
     ) external returns (uint256);
-    function clearAmountState(uint256 subId) external;
-    function getAmountState(uint256 subId) external view returns (AmountState memory);
+    function clearAmountState(uint256 _subId) external;
+    function getAmountState(uint256 _subId) external view returns (AmountState memory);
 }
