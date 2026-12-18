@@ -64,41 +64,19 @@ contract TestAaveV3Payback is AaveV3RatioHelper, AaveV3PositionCreator {
         for (uint256 i = 0; i < testPairs.length; ++i) {
             uint256 snapshotId = vm.snapshotState();
 
-            PositionParams memory positionParams = PositionParams({
-                collAddr: testPairs[i].supplyAsset,
-                collAmount: amountInUSDPrice(testPairs[i].supplyAsset, 100_000),
-                debtAddr: testPairs[i].borrowAsset,
-                debtAmount: amountInUSDPrice(testPairs[i].borrowAsset, 40_000)
-            });
+            if (createAaveV3PositionOrSkip(i, wallet)) {
+                uint256 paybackAmount = _useMaxUint
+                    ? type(uint256).max
+                    : amountInUSDPrice(testPairs[i].borrowAsset, 10_000);
 
-            if (!isValidSupply(
-                    DEFAULT_AAVE_MARKET, testPairs[i].supplyAsset, positionParams.collAmount
-                )) {
-                console2.log(
-                    "[AaveV3Payback] Can't supply asset (check cap and flags). Skipping test..."
-                );
-                continue;
+                if (isValidRepay(DEFAULT_AAVE_MARKET, testPairs[i].borrowAsset)) {
+                    _payback(defaultAaveV3PositionParams(i), paybackAmount, _isL2Direct);
+                } else {
+                    console2.log(
+                        "[AaveV3Payback] Can't repay asset (check flags). Skipping test..."
+                    );
+                }
             }
-
-            if (!isValidBorrow(
-                    DEFAULT_AAVE_MARKET, testPairs[i].borrowAsset, positionParams.debtAmount
-                )) {
-                console2.log(
-                    "[AaveV3Payback] Can't borrow asset (check cap and flags). Skipping test..."
-                );
-                continue;
-            }
-
-            createAaveV3Position(positionParams, wallet);
-
-            uint256 paybackAmount = _useMaxUint
-                ? type(uint256).max
-                : amountInUSDPrice(testPairs[i].borrowAsset, 10_000);
-            if (!isValidRepay(DEFAULT_AAVE_MARKET, testPairs[i].borrowAsset)) {
-                console2.log("[AaveV3Payback] Can't repay asset (check flags). Skipping test...");
-                continue;
-            }
-            _payback(positionParams, paybackAmount, _isL2Direct);
 
             vm.revertToState(snapshotId);
         }

@@ -26,6 +26,9 @@ contract AaveV3RatioHelper is DSMath, MainnetAaveV3Addresses {
     /// which is ok as this is a fallback approximation value.
     uint256 public constant LTV_ZERO_OFFSET = 500;
 
+    /// @notice Key for storing the ratio in transient storage.
+    string internal constant AAVE_V3_RATIO_KEY = "AAVE_V3_RATIO";
+
     struct CalculateUserAccountDataVars {
         uint8 userEmodeId;
         IAaveV3Oracle oracle;

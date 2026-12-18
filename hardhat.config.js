@@ -10,6 +10,7 @@ require('solidity-coverage');
 
 const path = require('path');
 const { solidity, wethAddress, hardhatNetworks } = require('./scripts/deployment/config');
+const { getForkRpcUrl } = require('./scripts/utils/fork');
 const { subtask } = require('hardhat/config');
 const { TASK_COMPILE_SOLIDITY_GET_SOURCE_PATHS } = require('hardhat/builtin-tasks/task-names');
 const { glob } = require('hardhat/internal/util/glob');
@@ -101,7 +102,7 @@ module.exports = {
             chainId: 1,
         },
         fork: {
-            url: `https://virtual.mainnet.eu.rpc.tenderly.co/${process.env.FORK_ID}`,
+            url: getForkRpcUrl('mainnet'),
             timeout: 1000000,
             type: 'tenderly',
             name: 'mainnet',

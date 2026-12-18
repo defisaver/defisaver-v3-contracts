@@ -7356,6 +7356,292 @@ const callAaveV3GenericFLRepayOnPriceStrategy = async (
     );
 };
 
+/*
+ * TsiOptimized boost / repay on price.
+ * exchangeObject: src and dest token and the amount sold, amount: amount borrowed / pulled / flash loaned
+ */
+const executeTsiOptimizedOnPriceStrategy = async (
+    { strategyExecutor, strategyIndex, subId, strategySub, isPartial },
+    actions,
+) => {
+    const actionsCallData = actions.map((action) => action.encodeForRecipe()[0]);
+    if (isPartial) {
+        // extra element signals RecipeExecutor to keep the sub active (partial execution)
+        actionsCallData.push(STRATEGY_PARTIAL_EXECUTION_FLAG);
+    }
+
+    const triggerCallData = [
+        abiCoder.encode(
+            ['address', 'address', 'uint256', 'uint8'],
+            [placeHolderAddr, placeHolderAddr, 0, 0],
+        ),
+    ];
+
+    const { receipt } = await executeStrategy(
+        network !== 'mainnet',
+        strategyExecutor,
+        subId,
+        strategyIndex,
+        triggerCallData,
+        actionsCallData,
+        strategySub,
+    );
+
+    const gasUsed = await getGasUsed(receipt);
+    console.log(`GasUsed TsiOptimized on price strategy: ${gasUsed}`);
+};
+
+// Actions which are the same in all the TsiOptimized on price strategies
+const getTsiOptimizedOnPriceActions = ({ subId, currentAmount, exchangeObject }) => {
+    const gasCost = 1000000;
+    return {
+        amountCheckAction: new dfs.actions.checkers.StrategyExecutionAmountCheckAction(
+            placeHolderAddr, // token - from subData
+            currentAmount,
+            0, // targetAmount - from subData
+            subId,
+        ),
+        priceRangeCheckAction: new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+            placeHolderAddr,
+            placeHolderAddr,
+            0,
+            0,
+            placeHolderAddr,
+        ),
+        storeRatioAction: new dfs.actions.aaveV3.AaveV3StoreRatioAction(
+            placeHolderAddr,
+            placeHolderAddr,
+        ),
+        sellAction: new dfs.actions.basic.SellAction(
+            exchangeObject,
+            placeHolderAddr,
+            placeHolderAddr,
+        ),
+        feeTakingAction:
+            network !== 'mainnet'
+                ? new dfs.actions.basic.GasFeeActionL2(
+                      gasCost,
+                      placeHolderAddr,
+                      '0',
+                      '0',
+                      '10000000',
+                  )
+                : new dfs.actions.basic.GasFeeAction(gasCost, placeHolderAddr, '0'),
+        ratioCheckAction: new dfs.actions.checkers.AaveV3TsiOptimizedRatioCheckAction(
+            0, // ratioState - from subData
+            0, // minimumRatio - from subData
+            placeHolderAddr,
+            placeHolderAddr,
+        ),
+    };
+};
+
+const callAaveV3TsiOptimizedBoostOnPriceStrategy = async (params) => {
+    const { amount } = params;
+    const {
+        amountCheckAction,
+        priceRangeCheckAction,
+        storeRatioAction,
+        sellAction,
+        feeTakingAction,
+        ratioCheckAction,
+    } = getTsiOptimizedOnPriceActions(params);
+
+    const borrowAction = new dfs.actions.aaveV3.AaveV3BorrowAction(
+        false, // useDefaultMarket
+        placeHolderAddr, // market
+        amount,
+        placeHolderAddr, // to
+        2, // rateMode (VARIABLE)
+        0, // debt assetId - from subData
+        true, // useOnBehalf
+        placeHolderAddr, // onBehalf
+    );
+    const supplyAction = new dfs.actions.aaveV3.AaveV3SupplyAction(
+        false,
+        placeHolderAddr,
+        0,
+        placeHolderAddr,
+        placeHolderAddr,
+        0,
+        true,
+        true,
+        placeHolderAddr,
+    );
+
+    await executeTsiOptimizedOnPriceStrategy(params, [
+        amountCheckAction,
+        priceRangeCheckAction,
+        storeRatioAction,
+        borrowAction,
+        sellAction,
+        feeTakingAction,
+        supplyAction,
+        ratioCheckAction,
+    ]);
+};
+
+const callAaveV3TsiOptimizedFLBoostOnPriceStrategy = async (params) => {
+    const { amount, flAddr, exchangeObject } = params;
+    const {
+        amountCheckAction,
+        priceRangeCheckAction,
+        storeRatioAction,
+        sellAction,
+        feeTakingAction,
+        ratioCheckAction,
+    } = getTsiOptimizedOnPriceActions(params);
+
+    const flAction = new dfs.actions.flashloan.FLAction(
+        new dfs.actions.flashloan.BalancerFlashLoanAction([exchangeObject[0]], [amount]),
+    );
+    const supplyAction = new dfs.actions.aaveV3.AaveV3SupplyAction(
+        false,
+        placeHolderAddr,
+        0,
+        placeHolderAddr,
+        placeHolderAddr,
+        0,
+        true,
+        true,
+        placeHolderAddr,
+    );
+    const borrowAction = new dfs.actions.aaveV3.AaveV3BorrowAction(
+        false,
+        placeHolderAddr,
+        0, // amount - from FL
+        flAddr,
+        2,
+        0,
+        true,
+        placeHolderAddr,
+    );
+
+    await executeTsiOptimizedOnPriceStrategy(params, [
+        flAction,
+        amountCheckAction,
+        priceRangeCheckAction,
+        storeRatioAction,
+        sellAction,
+        feeTakingAction,
+        supplyAction,
+        borrowAction,
+        ratioCheckAction,
+    ]);
+};
+
+const callAaveV3TsiOptimizedRepayOnPriceStrategy = async (params) => {
+    const { amount, aCollTokenAddr } = params;
+    const {
+        amountCheckAction,
+        priceRangeCheckAction,
+        storeRatioAction,
+        sellAction,
+        feeTakingAction,
+        ratioCheckAction,
+    } = getTsiOptimizedOnPriceActions(params);
+
+    const pullTokenAction = new dfs.actions.basic.PullTokenAction(
+        aCollTokenAddr,
+        placeHolderAddr, // from - user in subData
+        amount,
+    );
+    const withdrawAction = new dfs.actions.aaveV3.AaveV3WithdrawAction(
+        false,
+        placeHolderAddr,
+        0,
+        placeHolderAddr,
+        0,
+    );
+    const paybackAction = new dfs.actions.aaveV3.AaveV3PaybackAction(
+        false,
+        placeHolderAddr,
+        0,
+        placeHolderAddr,
+        2,
+        placeHolderAddr,
+        0,
+        true,
+        placeHolderAddr,
+    );
+    const sendTokenAction = new dfs.actions.basic.SendTokenAndUnwrapAction(
+        placeHolderAddr,
+        placeHolderAddr,
+        MAX_UINT,
+    );
+
+    await executeTsiOptimizedOnPriceStrategy(params, [
+        amountCheckAction,
+        priceRangeCheckAction,
+        storeRatioAction,
+        pullTokenAction,
+        withdrawAction,
+        sellAction,
+        feeTakingAction,
+        paybackAction,
+        sendTokenAction,
+        ratioCheckAction,
+    ]);
+};
+
+const callAaveV3TsiOptimizedFLRepayOnPriceStrategy = async (params) => {
+    const { amount, flAddr, aCollTokenAddr, exchangeObject } = params;
+    const {
+        amountCheckAction,
+        priceRangeCheckAction,
+        storeRatioAction,
+        sellAction,
+        feeTakingAction,
+        ratioCheckAction,
+    } = getTsiOptimizedOnPriceActions(params);
+
+    const flAction = new dfs.actions.flashloan.FLAction(
+        new dfs.actions.flashloan.BalancerFlashLoanAction([exchangeObject[0]], [amount]),
+    );
+    const paybackAction = new dfs.actions.aaveV3.AaveV3PaybackAction(
+        false,
+        placeHolderAddr,
+        0,
+        placeHolderAddr,
+        2,
+        placeHolderAddr,
+        0,
+        true,
+        placeHolderAddr,
+    );
+    const pullTokenAction = new dfs.actions.basic.PullTokenAction(
+        aCollTokenAddr,
+        placeHolderAddr,
+        0, // amount - from FL
+    );
+    const withdrawAction = new dfs.actions.aaveV3.AaveV3WithdrawAction(
+        false,
+        placeHolderAddr,
+        0,
+        flAddr,
+        0,
+    );
+    const sendTokenAction = new dfs.actions.basic.SendTokenAndUnwrapAction(
+        placeHolderAddr,
+        placeHolderAddr,
+        MAX_UINT,
+    );
+
+    await executeTsiOptimizedOnPriceStrategy(params, [
+        flAction,
+        amountCheckAction,
+        priceRangeCheckAction,
+        storeRatioAction,
+        sellAction,
+        feeTakingAction,
+        paybackAction,
+        pullTokenAction,
+        withdrawAction,
+        sendTokenAction,
+        ratioCheckAction,
+    ]);
+};
+
 const callAaveV3GenericFLCloseToDebtStrategy = async (
     strategyExecutor,
     strategyIndex,
@@ -10513,6 +10799,10 @@ module.exports = {
     callAaveV3GenericFLRepayStrategy,
     callAaveV3GenericBoostOnPriceStrategy,
     callAaveV3GenericFLBoostOnPriceStrategy,
+    callAaveV3TsiOptimizedBoostOnPriceStrategy,
+    callAaveV3TsiOptimizedFLBoostOnPriceStrategy,
+    callAaveV3TsiOptimizedRepayOnPriceStrategy,
+    callAaveV3TsiOptimizedFLRepayOnPriceStrategy,
     callAaveV3GenericRepayOnPriceStrategy,
     callAaveV3GenericFLRepayOnPriceStrategy,
     callAaveV3GenericFLCloseToCollStrategy,

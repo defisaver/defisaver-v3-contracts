@@ -60,7 +60,7 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
         for (uint256 i = 0; i < testPairs.length; ++i) {
             uint256 snapshotId = vm.snapshotState();
 
-            if (_createPositionOrSkip(i) && _fullPayback(testPairs[i].borrowAsset)) {
+            if (createAaveV3PositionOrSkip(i, wallet) && _fullPayback(testPairs[i].borrowAsset)) {
                 uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
                 assertEq(currRatio, 0, "Ratio should be 0 after full repay");
 
@@ -78,7 +78,7 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
         for (uint256 i = 0; i < testPairs.length; ++i) {
             uint256 snapshotId = vm.snapshotState();
 
-            if (_createPositionOrSkip(i)) {
+            if (createAaveV3PositionOrSkip(i, wallet)) {
                 uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
                 assertGt(currRatio, 0, "Position should still have debt");
 
@@ -104,7 +104,7 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
         for (uint256 i = 0; i < testPairs.length; ++i) {
             uint256 snapshotId = vm.snapshotState();
 
-            if (_createPositionOrSkip(i)) {
+            if (createAaveV3PositionOrSkip(i, wallet)) {
                 uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
                 // target == currRatio => trivially within the accepted offset.
                 wallet.execute(address(cut), _checkCalldata(currRatio), 0);
@@ -119,7 +119,7 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
         for (uint256 i = 0; i < testPairs.length; ++i) {
             uint256 snapshotId = vm.snapshotState();
 
-            if (_createPositionOrSkip(i)) {
+            if (createAaveV3PositionOrSkip(i, wallet)) {
                 uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
                 // currRatio > targetRatio + RATIO_OFFSET => revert.
                 uint256 targetRatio = currRatio - 2 * RATIO_OFFSET;
@@ -142,7 +142,7 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
         for (uint256 i = 0; i < testPairs.length; ++i) {
             uint256 snapshotId = vm.snapshotState();
 
-            if (_createPositionOrSkip(i)) {
+            if (createAaveV3PositionOrSkip(i, wallet)) {
                 uint256 currRatio = cut.getRatio(DEFAULT_AAVE_MARKET, walletAddr);
                 // currRatio < targetRatio - RATIO_OFFSET => revert.
                 uint256 targetRatio = currRatio + 2 * RATIO_OFFSET;
@@ -163,31 +163,6 @@ contract TestAaveV3OpenRatioCheck is AaveV3RatioHelper, AaveV3PositionCreator {
     /*//////////////////////////////////////////////////////////////////////////
                                      HELPERS
     //////////////////////////////////////////////////////////////////////////*/
-
-    /// @dev Opens a 100k coll / 40k debt position for the given test pair.
-    ///      Returns false (and logs) when the pair can't be used on the selected network.
-    function _createPositionOrSkip(uint256 _i) internal returns (bool) {
-        PositionParams memory positionParams = PositionParams({
-            collAddr: testPairs[_i].supplyAsset,
-            collAmount: amountInUSDPrice(testPairs[_i].supplyAsset, 100_000),
-            debtAddr: testPairs[_i].borrowAsset,
-            debtAmount: amountInUSDPrice(testPairs[_i].borrowAsset, 40_000)
-        });
-
-        if (!isValidSupply(DEFAULT_AAVE_MARKET, positionParams.collAddr, positionParams.collAmount))
-        {
-            console2.log("[AaveV3OpenRatioCheck] Can't supply asset. Skipping pair...");
-            return false;
-        }
-        if (!isValidBorrow(DEFAULT_AAVE_MARKET, positionParams.debtAddr, positionParams.debtAmount))
-        {
-            console2.log("[AaveV3OpenRatioCheck] Can't borrow asset. Skipping pair...");
-            return false;
-        }
-
-        createAaveV3Position(positionParams, wallet);
-        return true;
-    }
 
     /// @dev Fully pays back the wallet's variable debt for `_debtAddr`, leaving the collateral.
     ///      Returns false (and logs) when the asset can't be repaid on the selected network.

@@ -8,6 +8,9 @@ import { SubStorage } from "../../../contracts/core/strategy/SubStorage.sol";
 import {
     IStrategyPartialExecutionStorage
 } from "../../../contracts/core/strategy/StrategyPartialExecutionStorage.sol";
+import {
+    IStrategyExecutionAmountStorage
+} from "../../../contracts/interfaces/core/IStrategyExecutionAmountStorage.sol";
 
 import { SubActionsBase } from "../../utils/SubActionsBase.sol";
 import { SmartWallet } from "../../utils/SmartWallet.sol";
@@ -80,13 +83,14 @@ contract TestUpdateSub is SubActionsBase {
     ///      wallet. Called directly, msg.sender stays the action itself, so it is rejected. No wallet
     ///      swallows the revert data here, so the exact errors can be matched.
     function test_should_revert_with_exact_errors_when_called_without_a_wallet() public {
+        // There is no amount state to clear, so the call is only rejected by SubStorage.
         vm.expectRevert(
             abi.encodeWithSelector(SubStorage.SenderNotSubOwnerError.selector, address(cut), subId)
         );
         cut.executeActionDirect(updateSubEncode(subId, _bundleSub(1)));
 
         // When the sub is in partial execution the partial execution storage rejects the call
-        // before SubStorage does.
+        // before SubStorage is reached.
         _startExecution(subId);
 
         vm.expectRevert(
@@ -114,7 +118,7 @@ contract TestUpdateSub is SubActionsBase {
         cut.executeActionDirect(updateSubEncode(cutSubId, newSub));
     }
 
-    /// @dev onlySubOwner indexes strategiesSubs before comparing the owner, so an id past the end
+    /// @dev SubStorage reads the sub before comparing the owner, so an id past the end
     ///      of the array panics with an out-of-bounds access instead of SenderNotSubOwnerError.
     function test_should_panic_on_non_existent_sub() public {
         uint256 nonExistentSubId = subStorage.getSubsCount();
@@ -203,6 +207,44 @@ contract TestUpdateSub is SubActionsBase {
         _update(wallet, subId, _bundleSub(1), false);
 
         assertEq(subStorage.getSub(subId).strategySubHash, hashBefore, "sub could not be updated");
+    }
+
+    /*//////////////////////////////////////////////////////////////////////////
+                        TESTS - AMOUNT STATE INTERACTION
+    //////////////////////////////////////////////////////////////////////////*/
+    function test_should_clear_amount_state_on_update() public {
+        _startExecutionWithAmount(subId);
+        _update(wallet, subId, _bundleSub(1), false);
+        _assertAmountCleared(subId);
+
+        _startExecutionWithAmount(subId);
+        _update(wallet, subId, _bundleSub(2), true);
+        _assertAmountCleared(subId);
+    }
+
+    function test_should_clear_amount_state_only_for_the_updated_sub() public {
+        uint256 secondSubId = _subscribe(wallet);
+        _startExecutionWithAmount(subId);
+        _startExecutionWithAmount(secondSubId);
+
+        _update(wallet, subId, _bundleSub(1), false);
+
+        _assertAmountCleared(subId);
+        _assertAmountStored(secondSubId);
+    }
+
+    /// @dev The amount state can outlive the partial execution when endExecution is called on its own,
+    ///      so the action has to clear it even if there is no partial execution left to end.
+    function test_should_clear_leftover_amount_state_on_update() public {
+        _startExecutionWithAmount(subId);
+
+        prank(walletAddr);
+        partialExecutionStorage.endExecution(subId);
+        _assertAmountStored(subId);
+
+        _update(wallet, subId, _bundleSub(1), false);
+
+        _assertAmountCleared(subId);
     }
 
     /*//////////////////////////////////////////////////////////////////////////
