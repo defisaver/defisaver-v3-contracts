@@ -16,6 +16,9 @@ import { DFSIds } from "../../utils/DFSIds.sol";
 /// @dev The current amount and sub ID are sent by the backend and are not verified against what the recipe executes.
 /// @dev Not expected to work with continuous strategies.
 contract StrategyExecutionAmountCheck is ActionBase {
+    /// @notice total executed amount can not be higher than target amount
+    error AmountTooBig(uint256 totalAmountExecuted, uint256 targetAmount);
+
     /// @param token Token whose executed amount is tracked. Always the source token of the sub.
     /// @param currentAmount Amount executed in the current execution.
     /// @param targetAmount Total amount the sub should execute across all executions.
@@ -49,6 +52,10 @@ contract StrategyExecutionAmountCheck is ActionBase {
 
         uint256 totalExecutedAmount =
             amountStorage.setAmountState(subId, token, currentAmount, targetAmount);
+
+        if (totalExecutedAmount > targetAmount) {
+            revert AmountTooBig(totalExecutedAmount, targetAmount);
+        }
 
         emit ActionEvent("StrategyExecutionAmountCheck", abi.encode(totalExecutedAmount));
         return bytes32(totalExecutedAmount);
