@@ -176,13 +176,14 @@
     {
         "name": "DFSProxyRegistryController",
         "deprecated": true,
-        "address": "0x50bCFC115283dF48Ab6382551B9B93b08E197747",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xcbbb53f2",
-        "version": "1.0.0",
+        "path": "deprecated/contracts/utils/DFSProxyRegistryController.sol",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x50bCFC115283dF48Ab6382551B9B93b08E197747"]
     },
     {
         "name": "PullToken",
@@ -275,13 +276,13 @@
     {
         "name": "FLAaveV3",
         "deprecated": true,
-        "address": "0x04ce4b2a9F524d976a8eD8a49B9313C5a2C3ccAD",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x8d7fb192",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x04ce4b2a9F524d976a8eD8a49B9313C5a2C3ccAD"]
     },
     {
         "name": "FLAction",
@@ -312,35 +313,36 @@
     {
         "name": "FLAaveV3WithFee",
         "deprecated": true,
-        "address": "0x79Eb9cEe432Cd3e7b09A9eFdB21A733A6d7b4c3A",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xe10b7b9d",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x79Eb9cEe432Cd3e7b09A9eFdB21A733A6d7b4c3A"]
     },
     {
         "name": "FLBalancer",
         "deprecated": true,
-        "address": "0x862E533198C9656B75bB6A5dDF0953F7ED5E8507",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0xf97d044f",
+        "path": "deprecated/contracts/flashloan/FLBalancer.sol",
         "version": "1.0.0",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x862E533198C9656B75bB6A5dDF0953F7ED5E8507"]
     },
     {
         "name": "FLUniV3",
         "deprecated": true,
-        "address": "0x1bA6082D2ef1aB92a55B96264c72Eb8049C964Ce",
+        "address": "0x0000000000000000000000000000000000000000",
         "id": "0x44957903",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
-        "history": []
+        "history": ["0x1bA6082D2ef1aB92a55B96264c72Eb8049C964Ce"]
     },
     {
         "name": "AaveV3ATokenPayback",
@@ -642,6 +644,7 @@
         "deprecated": true,
         "address": "0x2D8BFD9FF88E3106ce7214621b0770c1578749A1",
         "id": "0xc83e4f5e",
+        "path": "deprecated/contracts/utils/DFSProxyRegistry.sol",
         "version": "1.0.0",
         "inRegistry": false,
         "changeTime": 0,
@@ -773,6 +776,7 @@
         "deprecated": true,
         "address": "0x3a36da98f2cbcfcddbd983cb7839e9588133ac77",
         "id": "0x79d17c0f",
+        "path": "deprecated/contracts/exchangeV3/offchainWrappersV3/OdosWrapper.sol",
         "version": "1.0.0",
         "inRegistry": false,
         "changeTime": 0,
@@ -1168,14 +1172,15 @@
     },
     {
         "name": "TxSaverExecutor",
-        "address": "0x1A3cA3D175A1583A227183e157454C8e26d2E531",
+        "address": "0x8B104f7E9a6e5B78375102b5cb279C4B79544e1E",
         "id": "0x91bfbd87",
         "path": "contracts/tx-saver/TxSaverExecutor.sol",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": [
+            "0x1A3cA3D175A1583A227183e157454C8e26d2E531",
             "0xa1c1e3de24f0efbb2f619b55dd31b16a224344d5",
             "0xe41DB81Eaa636E71A2f4E67D34236f341D5a1B7d"
         ]
@@ -1207,6 +1212,7 @@
         "deprecated": true,
         "address": "0xb5d65DB3Fb71c816Ec5cF10A4eb5c308A1c4b891",
         "id": "0x5e0ef18c",
+        "path": "deprecated/contracts/views/strategy/StrategyTriggerView.sol",
         "version": "1.0.0",
         "inRegistry": false,
         "changeTime": 0,
@@ -1259,6 +1265,7 @@
         "deprecated": true,
         "address": "0x3B0f3B0bdE9dcbDf95eB92aE8E713059d524f7e7",
         "id": "0x9275abae",
+        "path": "deprecated/contracts/subproxy/AaveV3SubProxy.sol",
         "version": "1.0.1",
         "inRegistry": false,
         "changeTime": 0,
@@ -1270,6 +1277,7 @@
         "deprecated": true,
         "address": "0x7FD44E1BC67aC642C06c8051CaeF14F65E8127fE",
         "id": "0x82fc0e77",
+        "path": "deprecated/contracts/subproxy/LimitOrderSubProxy.sol",
         "version": "1.0.0",
         "inRegistry": false,
         "changeTime": 0,
@@ -1281,6 +1289,7 @@
         "deprecated": true,
         "address": "0xdBd0114E07E60c5FB940A756080E5aE3Fc9C1073",
         "id": "0x49b12183",
+        "path": "deprecated/contracts/subproxy/CompV3SubProxyL2.sol",
         "version": "1.0.2",
         "inRegistry": false,
         "changeTime": 0,
@@ -1519,7 +1528,7 @@
         "id": "0xd82327eb",
         "path": "contracts/actions/utils/ExecuteCall.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1581,7 +1590,7 @@
     },
     {
         "name": "AaveV3QuotePriceRangeTrigger",
-        "address": "0x427a2F399B5c7d6Ab380AFa90fc8B4C44015E210",
+        "address": "0xE10D69ed8e20Ff72AA6b94f00545d0D7692aF00D",
         "id": "0x1b12e080",
         "path": "contracts/triggers/AaveV3QuotePriceRangeTrigger.sol",
         "version": "1.0.0",
@@ -1684,7 +1693,7 @@
         "id": "0xb3fa1599",
         "path": "contracts/triggers-additional/AaveV3MinDebtTrigger.sol",
         "version": "1.0.1",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": ["0xE889613BD7Ed413c05f5b85118f1bFC3FC673ADA"]
@@ -1695,7 +1704,7 @@
         "id": "0xc71e2aae",
         "path": "contracts/triggers-additional/CompV3MinDebtTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1706,7 +1715,7 @@
         "id": "0xf5ec34f5",
         "path": "contracts/triggers-additional/FluidMinDebtTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1717,7 +1726,7 @@
         "id": "0xfb4bc110",
         "path": "contracts/triggers-additional/MorphoBlueMinDebtTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1728,7 +1737,7 @@
         "id": "0xbd30ff8e",
         "path": "contracts/triggers-additional/RequiredAmountAndAllowanceTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1838,7 +1847,7 @@
         "id": "0xb03dd233",
         "path": "contracts/triggers-additional/AaveV3BoostCollateralTrigger.sol",
         "version": "1.0.0",
-        "inRegistry": false,
+        "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": []
@@ -1848,6 +1857,160 @@
         "address": "0x77b0C2668aEB6071Ef0d6B84AE5b9136595f5b51",
         "id": "0x381d7b8c",
         "path": "contracts/core/strategy/StrategyPartialExecutionStorage.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4Supply",
+        "address": "0x47647FA31E51f27e7E1ED74a894812c15C4cF42f",
+        "id": "0x06ecb781",
+        "path": "contracts/actions/aaveV4/AaveV4Supply.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4Withdraw",
+        "address": "0xF2E7391728cf9b76dC4bA8EC0370c95E7D54a329",
+        "id": "0x13a9a106",
+        "path": "contracts/actions/aaveV4/AaveV4Withdraw.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4Borrow",
+        "address": "0x994B4f3587FF6EAF8BDe21C004846183d7fd3a62",
+        "id": "0x3f528c6f",
+        "path": "contracts/actions/aaveV4/AaveV4Borrow.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4Payback",
+        "address": "0x8DceC13e83cF5519Bf08103c57Ffb00153d64C7b",
+        "id": "0xe5585d1e",
+        "path": "contracts/actions/aaveV4/AaveV4Payback.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4CollateralSwitch",
+        "address": "0xaA353BE4AdDa35D92Df11c5eF95169Fcdc223445",
+        "id": "0xba79ba14",
+        "path": "contracts/actions/aaveV4/AaveV4CollateralSwitch.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4RefreshPremium",
+        "address": "0x042C9Cd62F2c53e4D8e1B77acb55F9DB9C715434",
+        "id": "0xfa2bc34c",
+        "path": "contracts/actions/aaveV4/AaveV4RefreshPremium.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4SetUserManagers",
+        "address": "0x3855f89b828F15B358f970A55548bFFa7257fD20",
+        "id": "0x8cc6d554",
+        "path": "contracts/actions/aaveV4/AaveV4SetUserManagers.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4SetUserManagersWithSig",
+        "address": "0x8dBa8A8F8222412A69A514b5f82d32044FdEF53b",
+        "id": "0xa6f596a0",
+        "path": "contracts/actions/aaveV4/AaveV4SetUserManagersWithSig.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4DelegateBorrow",
+        "address": "0x1C48107B84Dd9C6e06aCFB654C915515997fbbA8",
+        "id": "0xaa70a0b5",
+        "path": "contracts/actions/aaveV4/AaveV4DelegateBorrow.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4DelegateBorrowWithSig",
+        "address": "0x20AbF7aB080a2A8ab9A2F0FD1A25303598d64be5",
+        "id": "0xf2047db2",
+        "path": "contracts/actions/aaveV4/AaveV4DelegateBorrowWithSig.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4DelegateWithdraw",
+        "address": "0x32fbcDFBD60d184422E8a7eD6Ed4A7d711d5497e",
+        "id": "0xf3a0510b",
+        "path": "contracts/actions/aaveV4/AaveV4DelegateWithdraw.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4DelegateWithdrawWithSig",
+        "address": "0x895ffFC90Af62d3216D776215935Bc3aDD094fF0",
+        "id": "0x9fd66aa7",
+        "path": "contracts/actions/aaveV4/AaveV4DelegateWithdrawWithSig.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4DelegateSetUsingAsCollateral",
+        "address": "0x9dD20c33e67046B06315F6EF18829Ff1DB6375c4",
+        "id": "0xe4860f02",
+        "path": "contracts/actions/aaveV4/AaveV4DelegateSetUsingAsCollateral.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV4DelegateSetUsingAsCollateralWithSig",
+        "address": "0xE49bD932c7167c5649cA4ccA4CBAe0Ad5572AAC0",
+        "id": "0x5a07161d",
+        "path": "contracts/actions/aaveV4/AaveV4DelegateSetUsingAsCollateralWithSig.sol",
         "version": "1.0.0",
         "inRegistry": true,
         "changeTime": 86400,

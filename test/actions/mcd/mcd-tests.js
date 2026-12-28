@@ -15,8 +15,6 @@ const {
     sell,
     mcdRepayComposite,
     mcdBoostComposite,
-    mcdFLBoostComposite,
-    mcdFLRepayComposite,
     mcdDsrDeposit,
     mcdDsrWithdraw,
     mcdTokenConvert,
@@ -33,13 +31,10 @@ const {
     DAI_ADDR,
     UNISWAP_WRAPPER,
     MAX_UINT,
-    setNewExchangeWrapper,
     Float2BN,
     takeSnapshot,
     revertToSnapshot,
     setBalance,
-    formatMockExchangeObj,
-    cacheChainlinkPrice,
     LOGGER_ADDR,
     getContractFromRegistry,
     approve,
@@ -54,7 +49,8 @@ const {
     CROPPER_ADDR,
     LDO_ADDR,
     cropData,
-    getRatio,
+    withMcdDebtHeadroom,
+    formatMcdCompositeExchange,
 } = require('../../utils/mcd');
 
 const SUPPLY_AMOUNT_IN_USD = '150000';
@@ -909,54 +905,37 @@ const mcdClaimTest = async () => {
     });
 };
 
-const mcdFLRepayCompositeTest = async () => {
-    describe('Mcd-FL-Repay-Composite', async function () {
-        this.timeout(80000);
+const mcdCompositeTest = (boost, flashLoan) => {
+    const actionName = boost ? 'McdBoostComposite' : 'McdRepayComposite';
+    const gasUsed = 2_000_000;
+    const { parseUnits, formatUnits, defaultAbiCoder } = hre.ethers.utils;
+    const { AddressZero } = hre.ethers.constants;
 
-        const repayGasUsed = 2_000_000;
-        const USD_REPAY_AMOUNT = '10000';
+    describe(`${actionName} with ${flashLoan ? 'a flash loan' : 'no flash loan'}`, function () {
+        this.timeout(120000);
 
-        let feeReceiver;
-        let mockWrapper;
-        let senderAcc;
-        let proxy;
-        let mcdView;
-        let repayComposite;
-
+        let suiteSnapshot;
         let snapshot;
-
-        const ilkSubset = ilks
-            .reduce((acc, curr) => {
-                if (['ETH', 'WBTC', 'wstETH'].includes(curr.asset)) acc.push(curr);
-                return acc;
-            }, [])
-            .sort((a, b) => (a.ilkLabel < b.ilkLabel ? -1 : 1));
+        let proxy;
+        let composite;
+        let feeReceiver;
+        let flActionAddr = AddressZero;
 
         before(async () => {
-            mockWrapper = await redeploy('MockExchangeWrapper');
-            mcdView = await redeploy('McdView');
-            repayComposite = await redeploy('McdRepayComposite');
-
-            senderAcc = (await hre.ethers.getSigners())[0];
-            proxy = await getProxy(senderAcc.address);
-
-            const feeRecipient = await repayComposite.feeRecipient();
-            feeReceiver = hre.ethers.utils.defaultAbiCoder.decode(
-                ['address'],
-                await senderAcc.call({
-                    to: feeRecipient,
-                    data: hre.ethers.utils.id('wallet()'),
-                }),
-            )[0];
-
-            await setNewExchangeWrapper(senderAcc, mockWrapper.address);
-
-            await Promise.all(
-                ilkSubset.map(async (ilk) => {
-                    const tokenInfo = getAssetInfo(ilk.asset);
-                    return cacheChainlinkPrice(tokenInfo.symbol, tokenInfo.address);
-                }),
+            suiteSnapshot = await takeSnapshot();
+            const [sender] = await hre.ethers.getSigners();
+            proxy = await getProxy(sender.address, hre.config.isWalletSafe);
+            if (flashLoan) flActionAddr = await getAddrFromRegistry('FLAction');
+            composite = await redeploy(actionName);
+            const recipient = await hre.ethers.getContractAt(
+                'contracts/utils/fee/FeeRecipient.sol:FeeRecipient',
+                await composite.feeRecipient(),
             );
+            feeReceiver = await recipient.getFeeAddr();
+        });
+
+        after(async () => {
+            if (suiteSnapshot) await revertToSnapshot(suiteSnapshot);
         });
 
         beforeEach(async () => {
@@ -967,604 +946,115 @@ const mcdFLRepayCompositeTest = async () => {
             await revertToSnapshot(snapshot);
         });
 
-        ilkSubset.forEach((ilkData) => {
-            const joinAddr = ilkData.join;
-            const tokenData = getAssetInfo(ilkData.asset);
+        const collateralIlks = ilks.filter(({ asset }) =>
+            ['ETH', 'WBTC', 'wstETH'].includes(asset),
+        );
 
-            if (tokenData.symbol === 'ETH') {
-                tokenData.address = WETH_ADDRESS;
-            }
-
-            it(`... should call a FL repay $${USD_REPAY_AMOUNT} ${tokenData.symbol} on a ${ilkData.ilkLabel} vault`, async () => {
-                const repayAmount = fetchAmountinUSDPrice(tokenData.symbol, USD_REPAY_AMOUNT);
-                expect(repayAmount).to.not.be.eq(0, `cant fetch price for ${tokenData.symbol}`);
-
-                // create a vault
-                const vaultId = await openVault(
-                    proxy,
-                    ilkData.ilkLabel,
-                    fetchAmountinUSDPrice(tokenData.symbol, SUPPLY_AMOUNT_IN_USD),
-                    GENERATE_AMOUNT_IN_USD,
+        collateralIlks.forEach((ilk) => {
+            it(`should ${boost ? 'boost' : 'repay'} a ${ilk.ilkLabel} vault`, async () => {
+                const token = getAssetInfo(ilk.asset === 'ETH' ? 'WETH' : ilk.asset);
+                const price = await composite.getPrice(ilk.ilkBytes);
+                const collateral = parseUnits(SUPPLY_AMOUNT_IN_USD, 27 + token.decimals).div(price);
+                const amount = boost
+                    ? parseUnits('10000')
+                    : parseUnits(ilk.asset === 'WBTC' ? '0.05' : '1', token.decimals);
+                const [src, dest] = boost ? [DAI_ADDR, token.address] : [token.address, DAI_ADDR];
+                const vaultId = await withMcdDebtHeadroom(ilk.ilkBytes, () =>
+                    openVault(
+                        proxy,
+                        ilk.ilkLabel,
+                        formatUnits(collateral, token.decimals),
+                        GENERATE_AMOUNT_IN_USD,
+                    ),
                 );
-                expect(vaultId).to.not.be.eq(-1, 'cant open vault');
-
-                const ratioBefore = await getRatio(mcdView, vaultId);
-                const info = await getVaultInfo(mcdView, vaultId, ilkData.ilkBytes);
-                console.log(
-                    `Ratio before: ${ratioBefore.toFixed(2)}% (coll: ${info.coll.toFixed(2)} ${
-                        tokenData.symbol
-                    }, debt: ${info.debt.toFixed(2)} Dai)`,
+                expect(vaultId).to.not.eq(-1);
+                const order = formatMcdCompositeExchange(token, amount, boost);
+                const ratioBefore = await composite.getRatio(vaultId, 0);
+                const [collBefore, debtBefore] = await composite['getCdpInfo(uint256,bytes32)'](
+                    vaultId,
+                    ilk.ilkBytes,
                 );
-                await setBalance(DAI_ADDR, senderAcc.address, Float2BN('0'));
+                const srcFeeBefore = await balanceOf(src, feeReceiver);
+                const destFeeBefore = await balanceOf(dest, feeReceiver);
 
-                const exchangeOrder = await formatMockExchangeObj(
-                    tokenData,
-                    getAssetInfo('DAI'),
-                    Float2BN(repayAmount, tokenData.decimals),
-                    mockWrapper.address,
+                const execute = async () => {
+                    const run = () =>
+                        (boost ? mcdBoostComposite : mcdRepayComposite)(
+                            proxy,
+                            vaultId,
+                            ilk.join,
+                            gasUsed,
+                            order,
+                            flashLoan,
+                        );
+                    const tx = boost ? await withMcdDebtHeadroom(ilk.ilkBytes, run) : await run();
+                    return tx.wait();
+                };
+
+                const receipt = await execute();
+                const logger = await hre.ethers.getContractAt('DefisaverLogger', LOGGER_ADDR);
+                const eventInterface = flashLoan ? composite.interface : logger.interface;
+                const signature = flashLoan ? 'ActionEvent' : 'ActionDirectEvent';
+                const actionEvent = receipt.logs.find(
+                    (log) =>
+                        log.address === (flashLoan ? proxy.address : logger.address) &&
+                        log.topics[0] === eventInterface.getEventTopic(signature) &&
+                        log.topics[flashLoan ? 1 : 2] === hre.ethers.utils.id(actionName),
+                );
+                expect(actionEvent, `${actionName} event`).to.exist;
+
+                const types = ['uint256', 'uint256', 'uint256', 'address'];
+                if (!boost) types.unshift('address');
+                const [logData] = defaultAbiCoder.decode(['bytes'], actionEvent.data);
+                const decoded = defaultAbiCoder.decode(types, logData);
+                if (!boost) expect(decoded[0]).to.eq(proxy.address);
+                const [loggedAmount, exchanged, applied, flashLoanAddress] = boost
+                    ? decoded
+                    : decoded.slice(1);
+                expect(loggedAmount).to.eq(amount);
+                expect(flashLoanAddress).to.eq(flActionAddr);
+                expect(applied).to.gt(0);
+                expect(await balanceOf(src, feeReceiver)).to.eq(srcFeeBefore.add(amount.div(400)));
+                expect(await balanceOf(dest, feeReceiver)).to.eq(
+                    destFeeBefore.add(exchanged.sub(applied)),
                 );
 
-                const feesBeforeCollateralAsset = await balanceOf(tokenData.address, feeReceiver);
-                const feesBeforeDebtAsset = await balanceOf(DAI_ADDR, feeReceiver);
-                const receipt = await (
-                    await mcdFLRepayComposite(proxy, vaultId, joinAddr, repayGasUsed, exchangeOrder)
-                ).wait();
-                const feesAfterCollateralAsset = await balanceOf(tokenData.address, feeReceiver);
-                const feesAfterDebtAsset = await balanceOf(DAI_ADDR, feeReceiver);
-
-                const recipeEvent = receipt.events.find(
-                    (e) =>
-                        e.topics[0] === hre.ethers.utils.id('RecipeEvent(address,string)') &&
-                        e.topics[1] ===
-                            hre.ethers.utils.defaultAbiCoder.encode(
-                                ['address'],
-                                [repayComposite.address],
-                            ) &&
-                        e.topics[2] === hre.ethers.utils.id('McdFLRepayComposite'),
+                const [collAfter, debtAfter] = await composite['getCdpInfo(uint256,bytes32)'](
+                    vaultId,
+                    ilk.ilkBytes,
                 );
-                expect(recipeEvent).to.not.be.eq(undefined);
-
-                const actionEvent = receipt.events.find(
-                    (e) =>
-                        e.topics[0] === hre.ethers.utils.id('ActionEvent(string,bytes)') &&
-                        e.address === repayComposite.address,
-                );
-                expect(actionEvent).to.not.be.eq(undefined);
-
-                const eventParams = hre.ethers.utils.defaultAbiCoder.decode(
-                    [
-                        '(address proxy, uint256 repayAmount, uint256 exchangedAmount, uint256 paybackAmount)',
-                    ],
-                    hre.ethers.utils.defaultAbiCoder.decode(['bytes'], actionEvent.data)[0],
-                )[0];
-
-                const ratioAfter = await getRatio(mcdView, vaultId);
-                const info2 = await getVaultInfo(mcdView, vaultId, ilkData.ilkBytes);
-                console.log(
-                    `Ratio after: ${ratioAfter.toFixed(2)}% (coll: ${info2.coll.toFixed(2)} ${
-                        tokenData.symbol
-                    }, debt: ${info2.debt.toFixed(2)} Dai)`,
-                );
-                const feeAmount = Float2BN(repayAmount, tokenData.decimals).div(400);
-
-                info.coll = Float2BN(`${info.coll}`, tokenData.decimals);
-                info.debt = Float2BN(`${info.debt}`);
-                info2.coll = Float2BN(`${info2.coll}`, tokenData.decimals);
-                info2.debt = Float2BN(`${info2.debt}`);
-
-                if (ratioAfter !== 0) {
-                    expect(ratioAfter).to.be.gt(ratioBefore);
+                const ratioAfter = await composite.getRatio(vaultId, 0);
+                const collateralScale = parseUnits('1', 18 - token.decimals);
+                if (boost) {
+                    expect(ratioAfter).to.lt(ratioBefore);
+                    expect(collAfter.sub(collBefore)).to.eq(applied.mul(collateralScale));
+                    expect(debtAfter.sub(debtBefore)).to.be.closeTo(amount, amount.div(1_000_000));
+                } else {
+                    expect(ratioAfter).to.gt(ratioBefore);
+                    expect(collBefore.sub(collAfter)).to.eq(amount.mul(collateralScale));
+                    expect(debtBefore.sub(debtAfter)).to.be.closeTo(
+                        applied,
+                        applied.div(1_000_000),
+                    );
                 }
-                expect(info.coll.sub(info2.coll)).to.be.closeTo(
-                    Float2BN(repayAmount, tokenData.decimals),
-                    Float2BN(repayAmount, tokenData.decimals).div(Float2BN('1', 6)),
-                );
-                expect(info.debt.sub(info2.debt)).to.be.closeTo(
-                    eventParams.paybackAmount,
-                    eventParams.paybackAmount.div(Float2BN('1', 6)),
-                );
-                expect(await balanceOf(tokenData.address, repayComposite.address)).to.be.eq(0);
-                expect(await balanceOf(DAI_ADDR, repayComposite.address)).to.be.eq(0);
-                expect(await balanceOf(tokenData.address, proxy.address)).to.be.eq(0);
-                expect(await balanceOf(DAI_ADDR, proxy.address)).to.be.eq(0);
-                expect(feesAfterCollateralAsset.sub(feesBeforeCollateralAsset)).to.be.eq(feeAmount);
-                expect(
-                    feesAfterDebtAsset
-                        .sub(feesBeforeDebtAsset)
-                        .add(await balanceOf(DAI_ADDR, senderAcc.address)),
-                ).to.be.eq(eventParams.exchangedAmount.sub(eventParams.paybackAmount));
-            });
-        });
-    });
-};
 
-const mcdRepayCompositeTest = async () => {
-    describe('Mcd-Repay-Composite', async function () {
-        this.timeout(80000);
-
-        const repayGasUsed = 2_000_000;
-        const USD_REPAY_AMOUNT = '10000';
-
-        let feeReceiver;
-        let mockWrapper;
-        let senderAcc;
-        let proxy;
-        let mcdView;
-        let repayComposite;
-        let snapshot;
-
-        const ilkSubset = ilks
-            .reduce((acc, curr) => {
-                if (['ETH', 'WBTC', 'wstETH'].includes(curr.asset)) acc.push(curr);
-                return acc;
-            }, [])
-            .sort((a, b) => (a.ilkLabel < b.ilkLabel ? -1 : 1));
-
-        before(async () => {
-            mockWrapper = await redeploy('MockExchangeWrapper');
-            mcdView = await redeploy('McdView');
-            repayComposite = await redeploy('McdRepayComposite');
-
-            senderAcc = (await hre.ethers.getSigners())[0];
-            proxy = await getProxy(senderAcc.address);
-
-            const feeRecipient = await repayComposite.feeRecipient();
-            feeReceiver = hre.ethers.utils.defaultAbiCoder.decode(
-                ['address'],
-                await senderAcc.call({
-                    to: feeRecipient,
-                    data: hre.ethers.utils.id('wallet()'),
-                }),
-            )[0];
-
-            await setNewExchangeWrapper(senderAcc, mockWrapper.address);
-
-            await Promise.all(
-                ilkSubset.map(async (ilk) => {
-                    const tokenInfo = getAssetInfo(ilk.asset);
-                    return cacheChainlinkPrice(tokenInfo.symbol, tokenInfo.address);
-                }),
-            );
-        });
-
-        beforeEach(async () => {
-            snapshot = await takeSnapshot();
-        });
-
-        afterEach(async () => {
-            await revertToSnapshot(snapshot);
-        });
-
-        ilkSubset.forEach((ilkData) => {
-            const joinAddr = ilkData.join;
-            const tokenData = getAssetInfo(ilkData.asset);
-
-            if (tokenData.symbol === 'ETH') {
-                tokenData.address = WETH_ADDRESS;
-            }
-
-            it(`... should call a repay $${USD_REPAY_AMOUNT} ${tokenData.symbol} on a ${ilkData.ilkLabel} vault`, async () => {
-                const repayAmount = fetchAmountinUSDPrice(tokenData.symbol, USD_REPAY_AMOUNT);
-                expect(repayAmount).to.not.be.eq(0, `cant fetch price for ${tokenData.symbol}`);
-                // create a vault
-                const vaultId = await openVault(
-                    proxy,
-                    ilkData.ilkLabel,
-                    fetchAmountinUSDPrice(tokenData.symbol, SUPPLY_AMOUNT_IN_USD),
-                    GENERATE_AMOUNT_IN_USD,
-                );
-                expect(vaultId).to.not.be.eq(-1, 'cant open vault');
-
-                const ratioBefore = await getRatio(mcdView, vaultId);
-                const info = await getVaultInfo(mcdView, vaultId, ilkData.ilkBytes);
-                console.log(
-                    `Ratio before: ${ratioBefore.toFixed(2)}% (coll: ${info.coll.toFixed(2)} ${
-                        tokenData.symbol
-                    }, debt: ${info.debt.toFixed(2)} Dai)`,
-                );
-
-                await setBalance(DAI_ADDR, senderAcc.address, Float2BN('0'));
-
-                const exchangeOrder = await formatMockExchangeObj(
-                    tokenData,
-                    getAssetInfo('DAI'),
-                    Float2BN(repayAmount, tokenData.decimals),
-                    mockWrapper.address,
-                );
-
-                const feesBeforeCollateralAsset = await balanceOf(tokenData.address, feeReceiver);
-                const feesBeforeDebtAsset = await balanceOf(DAI_ADDR, feeReceiver);
-                const receipt = await (
-                    await mcdRepayComposite(proxy, vaultId, joinAddr, repayGasUsed, exchangeOrder)
-                ).wait();
-                const feesAfterCollateralAsset = await balanceOf(tokenData.address, feeReceiver);
-                const feesAfterDebtAsset = await balanceOf(DAI_ADDR, feeReceiver);
-
-                const actionEvent = receipt.events.find(
-                    (e) =>
-                        e.topics[0] ===
-                            hre.ethers.utils.id('ActionDirectEvent(address,string,bytes)') &&
-                        e.address === LOGGER_ADDR,
-                );
-                expect(actionEvent).to.not.be.eq(undefined);
-
-                const eventParams = hre.ethers.utils.defaultAbiCoder.decode(
-                    [
-                        '(address proxy, uint256 repayAmount, uint256 exchangedAmount, uint256 paybackAmount)',
-                    ],
-                    hre.ethers.utils.defaultAbiCoder.decode(['bytes'], actionEvent.data)[0],
-                )[0];
-
-                const ratioAfter = await getRatio(mcdView, vaultId);
-                const info2 = await getVaultInfo(mcdView, vaultId, ilkData.ilkBytes);
-                console.log(
-                    `Ratio after: ${ratioAfter.toFixed(2)}% (coll: ${info2.coll.toFixed(2)} ${
-                        tokenData.symbol
-                    }, debt: ${info2.debt.toFixed(2)} Dai)`,
-                );
-                const feeAmount = Float2BN(repayAmount, tokenData.decimals).div(400);
-
-                info.coll = Float2BN(`${info.coll}`, tokenData.decimals);
-                info.debt = Float2BN(`${info.debt}`);
-                info2.coll = Float2BN(`${info2.coll}`, tokenData.decimals);
-                info2.debt = Float2BN(`${info2.debt}`);
-
-                if (ratioAfter !== 0) {
-                    expect(ratioAfter).to.be.gt(ratioBefore);
+                for (const account of [
+                    proxy.address,
+                    composite.address,
+                    ...(flashLoan ? [flActionAddr] : []),
+                ]) {
+                    expect(await balanceOf(src, account)).to.eq(0);
+                    expect(await balanceOf(dest, account)).to.eq(0);
                 }
-                expect(info.coll.sub(info2.coll)).to.be.closeTo(
-                    Float2BN(repayAmount, tokenData.decimals),
-                    Float2BN(repayAmount, tokenData.decimals).div(Float2BN('1', 6)),
-                );
-                expect(info.debt.sub(info2.debt)).to.be.closeTo(
-                    eventParams.paybackAmount,
-                    eventParams.paybackAmount.div(Float2BN('1', 6)),
-                );
-                expect(await balanceOf(tokenData.address, repayComposite.address)).to.be.eq(0);
-                expect(await balanceOf(DAI_ADDR, repayComposite.address)).to.be.eq(0);
-                expect(await balanceOf(tokenData.address, proxy.address)).to.be.eq(0);
-                expect(await balanceOf(DAI_ADDR, proxy.address)).to.be.eq(0);
-                expect(feesAfterCollateralAsset.sub(feesBeforeCollateralAsset)).to.be.eq(feeAmount);
-                expect(
-                    feesAfterDebtAsset
-                        .sub(feesBeforeDebtAsset)
-                        .add(await balanceOf(DAI_ADDR, senderAcc.address)),
-                ).to.be.eq(eventParams.exchangedAmount.sub(eventParams.paybackAmount));
             });
         });
     });
 };
 
-const mcdFLBoostCompositeTest = async () => {
-    describe('Mcd-FL-Boost-Composite', async function () {
-        this.timeout(80000);
-
-        const boostGasUsed = 2_000_000;
-        const USD_BOOST_AMOUNT = '10000';
-
-        let mockWrapper;
-        let senderAcc;
-        let proxy;
-        let mcdView;
-        let boostComposite;
-        let feeReceiver;
-
-        let snapshot;
-
-        const ilkSubset = ilks
-            .reduce((acc, curr) => {
-                if (['ETH', 'WBTC', 'wstETH'].includes(curr.asset)) acc.push(curr);
-                return acc;
-            }, [])
-            .sort((a, b) => (a.ilkLabel < b.ilkLabel ? -1 : 1));
-
-        before(async () => {
-            mockWrapper = await redeploy('MockExchangeWrapper');
-            mcdView = await redeploy('McdView');
-            boostComposite = await redeploy('McdFLBoostComposite');
-
-            senderAcc = (await hre.ethers.getSigners())[0];
-            proxy = await getProxy(senderAcc.address);
-
-            const feeRecipient = await boostComposite.feeRecipient();
-            feeReceiver = hre.ethers.utils.defaultAbiCoder.decode(
-                ['address'],
-                await senderAcc.call({
-                    to: feeRecipient,
-                    data: hre.ethers.utils.id('wallet()'),
-                }),
-            )[0];
-
-            await setNewExchangeWrapper(senderAcc, mockWrapper.address);
-
-            await Promise.all(
-                ilkSubset.map(async (ilk) => {
-                    const tokenInfo = getAssetInfo(ilk.asset);
-                    return cacheChainlinkPrice(tokenInfo.symbol, tokenInfo.address);
-                }),
-            );
-        });
-
-        beforeEach(async () => {
-            snapshot = await takeSnapshot();
-        });
-
-        afterEach(async () => {
-            await revertToSnapshot(snapshot);
-        });
-
-        ilkSubset.forEach((ilkData) => {
-            const joinAddr = ilkData.join;
-            const tokenData = getAssetInfo(ilkData.asset);
-
-            if (tokenData.symbol === 'ETH') {
-                tokenData.address = WETH_ADDRESS;
-            }
-
-            it(`... should call a FL boost $${USD_BOOST_AMOUNT} DAI on a ${ilkData.ilkLabel} vault`, async () => {
-                const boostAmount = Float2BN(USD_BOOST_AMOUNT);
-                const openSupplyAmount = fetchAmountinUSDPrice(
-                    tokenData.symbol,
-                    SUPPLY_AMOUNT_IN_USD,
-                );
-                expect(openSupplyAmount).to.not.be.eq(
-                    0,
-                    `cant fetch price for ${tokenData.symbol}`,
-                );
-
-                // create a vault
-                const vaultId = await openVault(
-                    proxy,
-                    ilkData.ilkLabel,
-                    openSupplyAmount,
-                    GENERATE_AMOUNT_IN_USD,
-                );
-                expect(vaultId).to.not.be.eq(-1, 'cant open vault');
-
-                const ratioBefore = await getRatio(mcdView, vaultId);
-                const info = await getVaultInfo(mcdView, vaultId, ilkData.ilkBytes);
-                console.log(
-                    `Ratio before: ${ratioBefore.toFixed(2)}% (coll: ${info.coll.toFixed(2)} ${
-                        tokenData.symbol
-                    }, debt: ${info.debt.toFixed(2)} Dai)`,
-                );
-
-                const exchangeOrder = await formatMockExchangeObj(
-                    getAssetInfo('DAI'),
-                    tokenData,
-                    boostAmount,
-                    mockWrapper.address,
-                );
-
-                const feesBeforeCollateralAsset = await balanceOf(tokenData.address, feeReceiver);
-                const feesBeforeDebtAsset = await balanceOf(DAI_ADDR, feeReceiver);
-                const receipt = await (
-                    await mcdFLBoostComposite(proxy, vaultId, joinAddr, boostGasUsed, exchangeOrder)
-                ).wait();
-                const feesAfterCollateralAsset = await balanceOf(tokenData.address, feeReceiver);
-                const feesAfterDebtAsset = await balanceOf(DAI_ADDR, feeReceiver);
-
-                const recipeEvent = receipt.events.find(
-                    (e) =>
-                        e.topics[0] === hre.ethers.utils.id('RecipeEvent(address,string)') &&
-                        e.topics[1] ===
-                            hre.ethers.utils.defaultAbiCoder.encode(
-                                ['address'],
-                                [boostComposite.address],
-                            ) &&
-                        e.topics[2] === hre.ethers.utils.id('McdFLBoostComposite'),
-                );
-                expect(recipeEvent).to.not.be.eq(undefined);
-
-                const actionEvent = receipt.events.find(
-                    (e) =>
-                        e.topics[0] === hre.ethers.utils.id('ActionEvent(string,bytes)') &&
-                        e.address === boostComposite.address,
-                );
-                expect(actionEvent).to.not.be.eq(undefined);
-                const eventParams = hre.ethers.utils.defaultAbiCoder.decode(
-                    [
-                        '(address proxy, uint256 boostAmount, uint256 exchangedAmount, uint256 supplyAmount)',
-                    ],
-                    hre.ethers.utils.defaultAbiCoder.decode(['bytes'], actionEvent.data)[0],
-                )[0];
-
-                const ratioAfter = await getRatio(mcdView, vaultId);
-                const info2 = await getVaultInfo(mcdView, vaultId, ilkData.ilkBytes);
-                console.log(
-                    `Ratio after: ${ratioAfter.toFixed(2)}% (coll: ${info2.coll.toFixed(2)} ${
-                        tokenData.symbol
-                    }, debt: ${info2.debt.toFixed(2)} Dai)`,
-                );
-                const feeAmount = boostAmount.div(400);
-
-                info.coll = Float2BN(`${info.coll}`, tokenData.decimals);
-                info.debt = Float2BN(`${info.debt}`);
-                info2.coll = Float2BN(`${info2.coll}`, tokenData.decimals);
-                info2.debt = Float2BN(`${info2.debt}`);
-
-                expect(ratioAfter).to.be.lt(ratioBefore);
-                expect(info2.coll.sub(info.coll)).to.be.closeTo(
-                    eventParams.supplyAmount,
-                    eventParams.supplyAmount.div(Float2BN('1', 6)),
-                );
-                expect(info2.debt.sub(info.debt)).to.be.closeTo(
-                    boostAmount,
-                    boostAmount.div(Float2BN('1', 6)),
-                );
-                expect(await balanceOf(tokenData.address, boostComposite.address)).to.be.eq(0);
-                expect(await balanceOf(DAI_ADDR, boostComposite.address)).to.be.eq(0);
-                expect(await balanceOf(tokenData.address, proxy.address)).to.be.eq(0);
-                expect(await balanceOf(DAI_ADDR, proxy.address)).to.be.eq(0);
-                expect(feesAfterDebtAsset.sub(feesBeforeDebtAsset)).to.be.eq(feeAmount);
-                expect(feesAfterCollateralAsset.sub(feesBeforeCollateralAsset)).to.be.eq(
-                    eventParams.exchangedAmount.sub(eventParams.supplyAmount),
-                );
-            });
-        });
-    });
-};
-
-const mcdBoostCompositeTest = async () => {
-    describe('Mcd-Boost-Composite', async function () {
-        this.timeout(80000);
-
-        const boostGasUsed = 2_000_000;
-        const USD_BOOST_AMOUNT = '10000';
-
-        let mockWrapper;
-        let senderAcc;
-        let proxy;
-        let mcdView;
-        let boostComposite;
-        let feeReceiver;
-
-        let snapshot;
-
-        const ilkSubset = ilks
-            .reduce((acc, curr) => {
-                if (['ETH', 'WBTC', 'wstETH'].includes(curr.asset)) acc.push(curr);
-                return acc;
-            }, [])
-            .sort((a, b) => (a.ilkLabel < b.ilkLabel ? -1 : 1));
-
-        before(async () => {
-            mockWrapper = await redeploy('MockExchangeWrapper');
-            mcdView = await redeploy('McdView');
-            boostComposite = await redeploy('McdBoostComposite');
-
-            senderAcc = (await hre.ethers.getSigners())[0];
-            proxy = await getProxy(senderAcc.address);
-
-            const feeRecipient = await boostComposite.feeRecipient();
-            feeReceiver = hre.ethers.utils.defaultAbiCoder.decode(
-                ['address'],
-                await senderAcc.call({
-                    to: feeRecipient,
-                    data: hre.ethers.utils.id('wallet()'),
-                }),
-            )[0];
-
-            await setNewExchangeWrapper(senderAcc, mockWrapper.address);
-
-            await Promise.all(
-                ilkSubset.map(async (ilk) => {
-                    const tokenInfo = getAssetInfo(ilk.asset);
-                    return cacheChainlinkPrice(tokenInfo.symbol, tokenInfo.address);
-                }),
-            );
-        });
-
-        beforeEach(async () => {
-            snapshot = await takeSnapshot();
-        });
-
-        afterEach(async () => {
-            await revertToSnapshot(snapshot);
-        });
-
-        for (let i = 0; i < ilks.length; i++) {
-            const ilkData = ilks[i];
-            const joinAddr = ilkData.join;
-            const tokenData = getAssetInfo(ilkData.asset);
-
-            if (tokenData.symbol === 'ETH') {
-                tokenData.address = WETH_ADDRESS;
-            }
-
-            if (!['ETH', 'WBTC', 'wstETH'].includes(tokenData.symbol)) continue;
-
-            it(`... should call a boost ${USD_BOOST_AMOUNT} DAI on a ${ilkData.ilkLabel} vault`, async () => {
-                const boostAmount = Float2BN(USD_BOOST_AMOUNT);
-                const openSupplyAmount = fetchAmountinUSDPrice(
-                    tokenData.symbol,
-                    SUPPLY_AMOUNT_IN_USD,
-                );
-                expect(openSupplyAmount).to.not.be.eq(
-                    0,
-                    `cant fetch price for ${tokenData.symbol}`,
-                );
-
-                // create a vault
-                const vaultId = await openVault(
-                    proxy,
-                    ilkData.ilkLabel,
-                    openSupplyAmount,
-                    GENERATE_AMOUNT_IN_USD,
-                );
-                expect(vaultId).to.not.be.eq(-1, 'cant open vault');
-
-                const ratioBefore = await getRatio(mcdView, vaultId);
-                const info = await getVaultInfo(mcdView, vaultId, ilkData.ilkBytes);
-                console.log(
-                    `Ratio before: ${ratioBefore.toFixed(2)}% (coll: ${info.coll.toFixed(2)} ${
-                        tokenData.symbol
-                    }, debt: ${info.debt.toFixed(2)} Dai)`,
-                );
-
-                const exchangeOrder = await formatMockExchangeObj(
-                    getAssetInfo('DAI'),
-                    tokenData,
-                    boostAmount,
-                    mockWrapper.address,
-                );
-
-                const feesBeforeCollateralAsset = await balanceOf(tokenData.address, feeReceiver);
-                const feesBeforeDebtAsset = await balanceOf(DAI_ADDR, feeReceiver);
-                const receipt = await (
-                    await mcdBoostComposite(proxy, vaultId, joinAddr, boostGasUsed, exchangeOrder)
-                ).wait();
-                const feesAfterCollateralAsset = await balanceOf(tokenData.address, feeReceiver);
-                const feesAfterDebtAsset = await balanceOf(DAI_ADDR, feeReceiver);
-
-                const actionEvent = receipt.events.find(
-                    (e) =>
-                        e.topics[0] ===
-                            hre.ethers.utils.id('ActionDirectEvent(address,string,bytes)') &&
-                        e.address === LOGGER_ADDR,
-                );
-                expect(actionEvent).to.not.be.eq(undefined);
-
-                const eventParams = hre.ethers.utils.defaultAbiCoder.decode(
-                    ['(uint256 boostAmount, uint256 exchangedAmount, uint256 supplyAmount)'],
-                    hre.ethers.utils.defaultAbiCoder.decode(['bytes'], actionEvent.data)[0],
-                )[0];
-
-                const ratioAfter = await getRatio(mcdView, vaultId);
-                const info2 = await getVaultInfo(mcdView, vaultId, ilkData.ilkBytes);
-                console.log(
-                    `Ratio after: ${ratioAfter.toFixed(2)}% (coll: ${info2.coll.toFixed(2)} ${
-                        tokenData.symbol
-                    }, debt: ${info2.debt.toFixed(2)} Dai)`,
-                );
-                const feeAmount = boostAmount.div(400);
-
-                info.coll = Float2BN(`${info.coll}`, tokenData.decimals);
-                info.debt = Float2BN(`${info.debt}`);
-                info2.coll = Float2BN(`${info2.coll}`, tokenData.decimals);
-                info2.debt = Float2BN(`${info2.debt}`);
-
-                expect(ratioAfter).to.be.lt(ratioBefore);
-                expect(info2.coll.sub(info.coll)).to.be.closeTo(
-                    eventParams.supplyAmount,
-                    eventParams.supplyAmount.div(Float2BN('1', 6)),
-                );
-                expect(info2.debt.sub(info.debt)).to.be.closeTo(
-                    boostAmount,
-                    boostAmount.div(Float2BN('1', 6)),
-                );
-                expect(await balanceOf(tokenData.address, boostComposite.address)).to.be.eq(0);
-                expect(await balanceOf(DAI_ADDR, boostComposite.address)).to.be.eq(0);
-                expect(await balanceOf(tokenData.address, proxy.address)).to.be.eq(0);
-                expect(await balanceOf(DAI_ADDR, proxy.address)).to.be.eq(0);
-                expect(feesAfterDebtAsset.sub(feesBeforeDebtAsset)).to.be.eq(feeAmount);
-                expect(feesAfterCollateralAsset.sub(feesBeforeCollateralAsset)).to.be.eq(
-                    eventParams.exchangedAmount.sub(eventParams.supplyAmount),
-                );
-            });
-        }
-    });
-};
+const mcdRepayCompositeTest = () => mcdCompositeTest(false, false);
+const mcdFLRepayCompositeTest = () => mcdCompositeTest(false, true);
+const mcdBoostCompositeTest = () => mcdCompositeTest(true, false);
+const mcdFLBoostCompositeTest = () => mcdCompositeTest(true, true);
 
 const mcdDsrDepositTest = async () => {
     describe('Mcd-Dsr-Deposit', async function () {
