@@ -74,15 +74,29 @@ contract SparkRatioHelper is DSMath, MainnetSparkAddresses {
         view
         returns (uint256)
     {
-        (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 avgLtv) =
+        (uint256 ratio,) = _getAutomationRatios(_market, _user);
+        return ratio;
+    }
+
+    /// @dev Keep the 100% floor for trigger thresholds and boosts. Repay checks need
+    /// the weighted collateral / debt ratio on both sides of the transaction.
+    function _getAutomationRatios(address _market, address _user)
+        internal
+        view
+        returns (uint256 ratio, uint256 repayRatio)
+    {
+        (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 weightedLtvSum) =
             _getUserAccountDataWithLtvZeroFallback(_market, _user);
+        if (totalDebtValue == 0) return (0, 0);
 
-        if (totalDebtValue == 0) return uint256(0);
+        // Match the protocol's whole-basis-point average for thresholds and boosts.
+        uint256 avgLtv = totalCollateralValue == 0 ? 0 : weightedLtvSum / totalCollateralValue;
+        ratio = wdiv(totalCollateralValue.percentMul(avgLtv), totalDebtValue);
+        if (ratio < WAD) ratio = WAD;
 
-        uint256 availableBorrowValue =
-            _calculateAvailableBorrowValue(totalCollateralValue, totalDebtValue, avgLtv);
-
-        return wdiv(add(totalDebtValue, availableBorrowValue), totalDebtValue);
+        // The sum already includes the LTV in basis points. Scale directly to WAD
+        // and round half up as in wdiv, without truncating the average LTV first.
+        repayRatio = (weightedLtvSum * (WAD / 10_000) + totalDebtValue / 2) / totalDebtValue;
     }
 
     /// @dev Same as getSafetyRatio, left for convenience and backward compatibility.
@@ -93,21 +107,12 @@ contract SparkRatioHelper is DSMath, MainnetSparkAddresses {
     /*//////////////////////////////////////////////////////////////
                                HELPERS
     //////////////////////////////////////////////////////////////*/
-    function _calculateAvailableBorrowValue(
-        uint256 _totalCollateralValue,
-        uint256 _totalDebtValue,
-        uint256 _avgLtv
-    ) internal pure returns (uint256) {
-        uint256 totalAvailableBorrowValue = _totalCollateralValue.percentMul(_avgLtv);
-        if (totalAvailableBorrowValue <= _totalDebtValue) return 0;
-        return totalAvailableBorrowValue - _totalDebtValue;
-    }
-
     /// @dev See: https://github.com/sparkdotfi/sparklend-v1-core/blob/master/contracts/protocol/libraries/logic/GenericLogic.sol#L64
     function _getUserAccountDataWithLtvZeroFallback(address _market, address _user)
         internal
         view
-        returns (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 avgLtv)
+        virtual
+        returns (uint256 totalCollateralValue, uint256 totalDebtValue, uint256 weightedLtvSum)
     {
         ISparkPool lendingPool = ISparkPool(ISparkPoolAddressesProvider(_market).getPool());
         SparkDataTypes.UserConfigurationMap memory userCfg = lendingPool.getUserConfiguration(_user);
@@ -161,7 +166,7 @@ contract SparkRatioHelper is DSMath, MainnetSparkAddresses {
                 vars.isInEModeCategory = vars.userEModeCategory != 0
                     && vars.userEModeCategory == vars.eModeAssetCategory;
                 if (vars.ltv != 0) {
-                    avgLtv += vars.userBalanceInBaseCurrency
+                    weightedLtvSum += vars.userBalanceInBaseCurrency
                     * (vars.isInEModeCategory ? vars.eModeLtv : vars.ltv);
                 } else {
                     uint256 lltv =
@@ -169,7 +174,8 @@ contract SparkRatioHelper is DSMath, MainnetSparkAddresses {
                             ? vars.eModeLiqThreshold
                             : vars.liquidationThreshold);
                     if (lltv > LTV_ZERO_OFFSET) {
-                        avgLtv += (vars.userBalanceInBaseCurrency * (lltv - LTV_ZERO_OFFSET));
+                        weightedLtvSum += (vars.userBalanceInBaseCurrency
+                                * (lltv - LTV_ZERO_OFFSET));
                     }
                 }
             }
@@ -182,8 +188,6 @@ contract SparkRatioHelper is DSMath, MainnetSparkAddresses {
 
             vars.i++;
         }
-
-        avgLtv = (totalCollateralValue != 0) ? avgLtv / totalCollateralValue : 0;
     }
 
     /// @dev Helper function to check if ratio is 0, used for better readability.
