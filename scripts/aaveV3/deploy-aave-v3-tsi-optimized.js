@@ -121,7 +121,13 @@ async function main() {
     for (const strategy of strategies) {
         const tx = await strategyStorage.createStrategy(...strategy, false, { gasLimit: 5000000 });
         await tx.wait();
-        strategyIds.push((await strategyStorage.getStrategyCount()).sub(1).toString());
+        const strategyId = (await strategyStorage.getStrategyCount()).sub(1).toString();
+        strategyIds.push(strategyId);
+
+        const [name, triggerIds, actionIds, paramMapping] = strategy;
+        console.log(
+            JSON.stringify({ strategyId, name, triggerIds, actionIds, paramMapping }, null, 4),
+        );
     }
     const [boostId, flBoostId, repayId, flRepayId] = strategyIds;
 

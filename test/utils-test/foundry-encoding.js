@@ -389,7 +389,7 @@ describe('Test direct actions encoding for sdk and foundry', () => {
             const maxPrice = '2000000000000000000';
             const AaveV3PriceRangeCheck =
                 await hre.ethers.getContractFactory('AaveV3PriceRangeCheck');
-            const sdkEncoded = new sdk.actions.aaveV3.AaveV3PriceRangeCheck(
+            const sdkEncoded = new sdk.actions.checkers.AaveV3PriceRangeCheckAction(
                 baseToken,
                 quoteToken,
                 minPrice,

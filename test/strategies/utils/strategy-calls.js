@@ -7401,7 +7401,7 @@ const getTsiOptimizedOnPriceActions = ({ subId, currentAmount, exchangeObject })
             0, // targetAmount - from subData
             subId,
         ),
-        priceRangeCheckAction: new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+        priceRangeCheckAction: new dfs.actions.checkers.AaveV3PriceRangeCheckAction(
             placeHolderAddr,
             placeHolderAddr,
             0,

@@ -9014,7 +9014,7 @@ const createAaveV3GenericTsiOptimizedBoostOnPriceStrategy = () => {
         '%subId',
     );
 
-    const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+    const priceRangeChecker = new dfs.actions.checkers.AaveV3PriceRangeCheckAction(
         '&debtAsset', // src token in sell action
         '&collAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
@@ -9120,7 +9120,7 @@ const createAaveV3GenericFLTsiOptimizedBoostOnPriceStrategy = () => {
         '%subId',
     );
 
-    const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+    const priceRangeChecker = new dfs.actions.checkers.AaveV3PriceRangeCheckAction(
         '&debtAsset', // src token in sell action
         '&collAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
@@ -9223,7 +9223,7 @@ const createAaveV3GenericTsiOptimizedRepayOnPriceStrategy = () => {
         '%subId',
     );
 
-    const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+    const priceRangeChecker = new dfs.actions.checkers.AaveV3PriceRangeCheckAction(
         '&collAsset', // src token in sell action
         '&debtAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
@@ -9344,7 +9344,7 @@ const createAaveV3GenericFLTsiOptimizedRepayOnPriceStrategy = () => {
         '%subId',
     );
 
-    const priceRangeChecker = new dfs.actions.aaveV3.AaveV3PriceRangeCheck(
+    const priceRangeChecker = new dfs.actions.checkers.AaveV3PriceRangeCheckAction(
         '&collAsset', // src token in sell action
         '&debtAsset', // dest token in sell action
         '&minPrice', // scaled by 1e18
