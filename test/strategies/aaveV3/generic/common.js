@@ -144,6 +144,35 @@ const getTestPairInfo = (pair) => ({
     marketName: pair.marketAddr === addrs[network].AAVE_MARKET ? 'Core Market' : 'Prime Market',
 });
 
+// Price of src token in dest token from the market oracle, scaled by 1e18, same as in AaveV3PriceRangeCheck
+const getPairPrice = async (marketAddr, srcToken, destToken) => {
+    const addressesProvider = await hre.ethers.getContractAt('IPoolAddressesProvider', marketAddr);
+    const oracle = await hre.ethers.getContractAt(
+        'IAaveV3Oracle',
+        await addressesProvider.getPriceOracle(),
+    );
+    const [srcPrice, destPrice] = await oracle.getAssetsPrices([srcToken, destToken]);
+    return srcPrice.mul(hre.ethers.utils.parseUnits('1', 18)).div(destPrice);
+};
+
+// Collaterals with LTV 0 on the Core Market. Nothing can be borrowed against them, so the test
+// position can't be opened. Hardcoded because tests have to be filtered out before they are defined
+const LTV_ZERO_COLLATERALS = { 1: ['USDT'] };
+
+const withoutLtvZeroPairs = (pairs) =>
+    pairs.filter((pair) => {
+        const isLtvZero =
+            pair.marketAddr === addrs[network].AAVE_MARKET &&
+            (LTV_ZERO_COLLATERALS[chainIds[network]] || []).includes(pair.collSymbol);
+
+        if (isLtvZero) {
+            console.log(
+                `SKIPPED: ${pair.collSymbol} / ${pair.debtSymbol} pair, ${pair.collSymbol} has LTV 0 on Aave V3 Core Market so ${pair.debtSymbol} can't be borrowed against it`,
+            );
+        }
+        return !isLtvZero;
+    });
+
 module.exports = {
     WALLET_TYPES,
     PASSING_PRICE_TRIGGERS,
@@ -151,4 +180,6 @@ module.exports = {
     useSnapshots,
     openAaveV3TestPosition,
     getTestPairInfo,
+    getPairPrice,
+    withoutLtvZeroPairs,
 };

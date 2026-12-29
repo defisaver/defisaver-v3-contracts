@@ -3513,28 +3513,30 @@
     },
     {
         "name": "ToggleSub",
-        "address": "0xf247a8525E7486884E7227EB9a161507F0FF46A6",
+        "address": "0xeB8b09Eea69FbA2179c0537aBCd19F2495504e79",
         "id": "0xd6499530",
         "path": "contracts/actions/utils/ToggleSub.sol",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": [
+            "0xf247a8525E7486884E7227EB9a161507F0FF46A6",
             "0x2120ad7b4eE1795C8B027c1592eCB918faAb163A",
             "0x9A78E9d6538cfDbA0242Ca5eC46771E6132E8085"
         ]
     },
     {
         "name": "UpdateSub",
-        "address": "0x919c472bFA4B50FcACF9849501344aFDde2E4675",
+        "address": "0xA26252a673bC71AbE444d942DFaa0F9C4d1a1037",
         "id": "0xa985d903",
         "path": "contracts/actions/utils/UpdateSub.sol",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "inRegistry": true,
         "changeTime": 86400,
         "registryIds": [],
         "history": [
+            "0x919c472bFA4B50FcACF9849501344aFDde2E4675",
             "0xF6Cb8f7e61a64075ec8FAC3f298745605E543233",
             "0x94D707f411B852082a5ce49C3f47c49c7757761f"
         ]
@@ -5511,6 +5513,61 @@
         "version": "1.0.0",
         "inRegistry": true,
         "changeTime": 86400,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "StrategyExecutionAmountStorage",
+        "address": "0x2be248Be07f892B828D7df4E261A9B09E2AFd305",
+        "id": "0xbdaaa6b1",
+        "path": "contracts/core/strategy/StrategyExecutionAmountStorage.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 0,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV3StoreRatio",
+        "address": "0x402ca39aF21C1109bAa781EfF1d3025AD3F02505",
+        "id": "0xe478b7d4",
+        "path": "contracts/actions/aaveV3/AaveV3StoreRatio.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 0,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "StrategyExecutionAmountCheck",
+        "address": "0xF9B2742B4043e7e8ef9B7CC7F2183453317AE3cD",
+        "id": "0xcbd4625a",
+        "path": "contracts/actions/checkers/StrategyExecutionAmountCheck.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 0,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV3PriceRangeCheck",
+        "address": "0x553a416E3C03A647F8ED2d547FA10e8B2930Ac37",
+        "id": "0x7cfe0505",
+        "path": "contracts/actions/checkers/AaveV3PriceRangeCheck.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 0,
+        "registryIds": [],
+        "history": []
+    },
+    {
+        "name": "AaveV3TsiOptimizedRatioCheck",
+        "address": "0xC8B1A313170388059F077694A45627F68F9d0b5b",
+        "id": "0xbc328a59",
+        "path": "contracts/actions/checkers/AaveV3TsiOptimizedRatioCheck.sol",
+        "version": "1.0.0",
+        "inRegistry": true,
+        "changeTime": 0,
         "registryIds": [],
         "history": []
     }

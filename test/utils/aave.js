@@ -24,6 +24,10 @@ const {
     createAaveV3GenericFLRepayStrategy,
     createAaveV3GenericBoostOnPriceStrategy,
     createAaveV3GenericFLBoostOnPriceStrategy,
+    createAaveV3GenericTsiOptimizedBoostOnPriceStrategy,
+    createAaveV3GenericFLTsiOptimizedBoostOnPriceStrategy,
+    createAaveV3GenericTsiOptimizedRepayOnPriceStrategy,
+    createAaveV3GenericFLTsiOptimizedRepayOnPriceStrategy,
     createAaveV3GenericRepayOnPriceStrategy,
     createAaveV3GenericFLRepayOnPriceStrategy,
     createAaveV3GenericFLCloseToDebtStrategy,
@@ -40,6 +44,10 @@ const {
     createAaveV3GenericFLRepayL2Strategy,
     createAaveV3GenericBoostOnPriceL2Strategy,
     createAaveV3GenericFLBoostOnPriceL2Strategy,
+    createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy,
+    createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy,
+    createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy,
+    createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy,
     createAaveV3GenericRepayOnPriceL2Strategy,
     createAaveV3GenericFLRepayOnPriceL2Strategy,
     createAaveV3GenericFLCloseToDebtL2Strategy,
@@ -1269,6 +1277,40 @@ const deployAaveV3RepayOnPriceGenericBundle = async () => {
     return bundleId;
 };
 
+// TsiOptimized boost / repay on price. The strategies are one-time so they can be partially executed
+const deployAaveV3TsiOptimizedOnPriceBundle = async (strategy, flStrategy) => {
+    await openStrategyAndBundleStorage(isNetworkFork());
+
+    const continuous = false;
+    const strategyId = await createStrategy(...strategy, continuous);
+    const flStrategyId = await createStrategy(...flStrategy, continuous);
+    return createBundle([strategyId, flStrategyId]);
+};
+
+const deployAaveV3TsiOptimizedBoostOnPriceGenericBundle = async () => {
+    const isL2 = network !== 'mainnet';
+    return deployAaveV3TsiOptimizedOnPriceBundle(
+        isL2
+            ? createAaveV3GenericTsiOptimizedBoostOnPriceL2Strategy()
+            : createAaveV3GenericTsiOptimizedBoostOnPriceStrategy(),
+        isL2
+            ? createAaveV3GenericFLTsiOptimizedBoostOnPriceL2Strategy()
+            : createAaveV3GenericFLTsiOptimizedBoostOnPriceStrategy(),
+    );
+};
+
+const deployAaveV3TsiOptimizedRepayOnPriceGenericBundle = async () => {
+    const isL2 = network !== 'mainnet';
+    return deployAaveV3TsiOptimizedOnPriceBundle(
+        isL2
+            ? createAaveV3GenericTsiOptimizedRepayOnPriceL2Strategy()
+            : createAaveV3GenericTsiOptimizedRepayOnPriceStrategy(),
+        isL2
+            ? createAaveV3GenericFLTsiOptimizedRepayOnPriceL2Strategy()
+            : createAaveV3GenericFLTsiOptimizedRepayOnPriceStrategy(),
+    );
+};
+
 const deployAaveV3CloseGenericBundle = async () => {
     const isL2 = network !== 'mainnet';
     const isFork = isNetworkFork();
@@ -1486,6 +1528,8 @@ module.exports = {
     deployAaveV3BoostOnPriceGenericBundle,
     deployAaveV3RepayOnPriceGenericBundle,
     deployAaveV3CloseGenericBundle,
+    deployAaveV3TsiOptimizedBoostOnPriceGenericBundle,
+    deployAaveV3TsiOptimizedRepayOnPriceGenericBundle,
     setupAaveV3EOAPermissions,
     getAaveV3ReserveData,
     deployAaveV3FLCollateralSwitchStrategy,

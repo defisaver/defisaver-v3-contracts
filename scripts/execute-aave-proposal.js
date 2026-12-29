@@ -5,10 +5,9 @@ require('dotenv-safe').config({
     example: path.resolve(__dirname, '../.env.example'),
 });
 
-const ethers = require('ethers');
-
 const { parseArgs } = require('util');
-const { chainIds } = require('./utils/fork');
+const ethers = require('ethers');
+const { chainIds, getForkRpcUrl } = require('./utils/fork');
 
 const GOVERNANCE = '0x9AEE0B04504CeF83A65AC3f0e838D0593BCb2BC7';
 // The 14 static fields preceding payloads in Governance V3 are unused here.
@@ -197,7 +196,7 @@ async function main() {
         throw new Error('FORK_ID is missing from .env.');
     }
 
-    const rpcUrl = `https://virtual.${network}.eu.rpc.tenderly.co/${process.env.FORK_ID}`;
+    const rpcUrl = getForkRpcUrl(network);
     const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
     const fork = await provider.getNetwork();
     if (fork.chainId !== chainId) {

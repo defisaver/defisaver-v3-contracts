@@ -14,6 +14,9 @@ import {
 import { StrategyModel } from "../../contracts/core/strategy/StrategyModel.sol";
 import { CreateSub } from "../../contracts/actions/utils/CreateSub.sol";
 import { ToggleSub } from "../../contracts/actions/utils/ToggleSub.sol";
+import {
+    StrategyExecutionAmountStorage
+} from "../../contracts/core/strategy/StrategyExecutionAmountStorage.sol";
 import { GasPriceTrigger } from "../../contracts/triggers/GasPriceTrigger.sol";
 import { PullToken } from "../../contracts/actions/utils/PullToken.sol";
 import { ActionBase } from "../../contracts/actions/ActionBase.sol";
@@ -121,6 +124,7 @@ contract TestCore_StrategyExecutor is ActionsUtils, RegistryUtils, BaseTest {
         redeploy("ToggleSub", address(new ToggleSub()));
         redeploy("BotAuth", botAuthAddr);
         redeploy("StrategyPartialExecutionStorage", address(partialExecutionStorage));
+        redeploy("StrategyExecutionAmountStorage", address(new StrategyExecutionAmountStorage()));
         redeploy("StartExecutionAction", address(new StartExecutionAction()));
     }
 
